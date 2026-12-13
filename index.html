@@ -18,6 +18,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#16100f);--panel:light-dark(#fff,#221817);--ink:light-dark(#21181a,#f3ece6);--mute:light-dark(#6b5f5c,#b4a7a2);--line:light-dark(#e3dcd5,#3a2c2a);--claret:#5c1726;--claret2:light-dark(#7a2234,#9b3247);--brass:#d9a441;--brassink:light-dark(#8a5d0c,#e8bc66)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 button,input,textarea{font:inherit;color:inherit}
@@ -58,9 +59,9 @@ button{cursor:pointer}
 .bubble{position:absolute;left:0;top:0;transform:translateX(-35%);white-space:nowrap;background:#fff;color:#21181a;font-weight:600;font-size:14px;line-height:1.3;padding:8px 12px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .bubble::after{content:"";position:absolute;right:30%;bottom:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
 .tabs{grid-column:1/-1;display:flex;gap:4px;margin-top:-4px}
-.tabs a{display:inline-flex;align-items:center;min-height:46px;padding:0 16px;white-space:nowrap;border-radius:10px 10px 0 0;color:#f6e6d6;text-decoration:none;font-weight:600}
+.tabs a{display:inline-flex;align-items:center;min-height:46px;padding:0 15px;white-space:nowrap;border-radius:10px 10px 0 0;color:#f6e6d6;text-decoration:none;font-weight:600}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
-@media(max-width:560px){.bubble{font-size:13px;transform:translateX(-45%)}.top p{font-size:15px}}
+@media(max-width:560px){.tabs{gap:2px}.tabs a{flex:1 1 auto;justify-content:center;padding:0 4px;font-size:15px}.bubble{font-size:13px;transform:translateX(-45%)}.top p{font-size:15px}}
 </style>
 <header class="top">
  <div class="wrap">
@@ -129,7 +130,7 @@ button{cursor:pointer}
 </svg>
 
   </div>
-  <nav class="tabs"><a href="#new" id="tabNew">New visit</a><a href="#results" id="tabRes">Scoreboard</a><a href="#pick" id="tabPick">Pick for us</a></nav>
+  <nav class="tabs"><a href="#new" id="tabNew">Log</a><a href="#results" id="tabRes">Scores</a><a href="#pick" id="tabPick">Pick</a><a href="#map" id="tabMap">Map</a><a href="#stats" id="tabStats">Stats</a></nav>
  </div>
 </header>
 
@@ -178,6 +179,7 @@ textarea.in{min-height:84px;resize:vertical}
 </style>
 <main class="wrap">
  <div id="status" class="note" hidden></div>
+ <div id="queueBar" class="qbar" role="status" hidden></div>
  <section id="newView">
   <ol class="steps" id="steps"></ol>
   <div class="card" id="form"></div>
@@ -186,8 +188,8 @@ textarea.in{min-height:84px;resize:vertical}
 <style>
 .board-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:14px}
 .board-h h2{font-size:clamp(28px,5vw,40px)}
-.best{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:0 0 22px}
-.best div{background:var(--claret);color:#fff;border-radius:12px;padding:12px 14px}
+.best{display:flex;gap:10px;margin:0 -18px 22px;padding:2px 18px 8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}.best .win{flex:0 0 160px;scroll-snap-align:start}
+.best .win{display:block;text-align:left;border:0;background:var(--claret);color:#fff;border-radius:12px;padding:12px 14px;cursor:pointer}.best .win:hover{background:var(--claret2)}
 .best span{display:block;font-size:13px;color:#f0d9c4}
 .best b{display:block;font-weight:700;line-height:1.25;margin-top:2px}
 .best i{font-style:normal;color:var(--brass);font-weight:700}
@@ -256,18 +258,22 @@ th{font-weight:600;color:var(--mute);font-size:13px}
   <div class="pick">
    <h2>Can't decide?</h2>
    <p class="lead">Set what matters, then let Goose choose.</p>
+   <div class="seg mode" role="radiogroup" aria-label="What to pick"><label><input type="radio" name="fMode" value="one" checked><span>One pub</span></label><label><input type="radio" name="fMode" value="walk"><span>Pub walk</span></label></div>
    <div class="slot" id="slot" aria-live="polite"><b id="pickName">Ready when you are</b><span id="pickMeta">Press the button to pick a pub</span></div>
+   <div class="acts"><button type="button" class="btn" id="roll">Pick a pub</button><button type="button" class="btn ghost" id="pickLog" hidden>Log a visit here</button><a class="btn ghost" id="pickDir" target="_blank" rel="noopener" hidden>Directions</a><button type="button" class="btn ghost" id="pickStar" aria-pressed="false" hidden>☆ Want to try</button><button type="button" class="btn ghost" id="pickMap" hidden>See on map</button></div>
+   <p class="wx" id="wx" hidden></p>
    <div class="filters">
     <fieldset><legend>Drive from Stubbs Close</legend><div class="seg" id="fDrive"></div></fieldset>
     <fieldset><legend>Where</legend><div class="seg" id="fArea"></div></fieldset>
     <div class="chks">
      <label class="chk"><input type="checkbox" id="pickNew"> Not been yet</label>
-     <label class="chk"><input type="checkbox" id="fGarden"> Has a garden</label>
-     <label class="chk"><input type="checkbox" id="fFood"> Serves food</label>
+     <label class="chk"><input type="checkbox" id="fGarden"> <span id="gardenLbl">Has a garden</span></label>
+     <label class="chk"><input type="checkbox" id="fFood"> <span id="foodLbl">Serves food</span></label>
+     <label class="chk"><input type="checkbox" id="fStar"> <span id="starLbl">On our want-to-try list</span></label>
+     <label class="chk"><input type="checkbox" id="fWeather" checked> Let the weather help</label>
     </div>
     <p class="count" id="fCount"></p>
    </div>
-   <div class="acts"><button type="button" class="btn" id="roll">Pick a pub</button><button type="button" class="btn ghost" id="pickLog" hidden>Log a visit here</button></div>
   </div>
  </section>
  <section id="resView" hidden>
@@ -275,7 +281,83 @@ th{font-weight:600;color:var(--mute);font-size:13px}
   <div class="best" id="best"></div>
   <div id="list"></div>
  </section>
+ <section id="mapView" hidden>
+  <div class="board-h"><h2>Map</h2><span class="meta" id="mapMeta"></span></div>
+  <div class="seg" id="mFilter" role="radiogroup" aria-label="Which pubs to show"></div>
+  <div id="map" class="map"><div class="empty">Loading the map…</div></div>
+  <div class="legend"><span><i style="background:#a39a95"></i>Not been</span><span><span class="scale"><i style="background:#f4a8a2"></i><i style="background:#f7c48f"></i><i style="background:#f2dc7d"></i><i style="background:#9ad9cf"></i><i style="background:#9fd69a"></i></span>Been, coloured by score</span><span><i style="background:#fff;border:3px solid #d9a441"></i>Want to try</span></div>
+  <div id="mapNote"></div>
+ </section>
+ <section id="statsView" hidden><div id="stats"></div></section>
 </main>
+<style>
+.qbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:#fff4d6;color:#4a3205;border:1px solid #e9c25b;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-weight:500}
+.qbar .in{max-width:200px;min-height:42px;background:#fff;color:#21181a}
+.qb{display:flex;gap:8px;margin-left:auto}
+.qbar .btn{min-height:42px}.qbar .btn.ghost{color:#4a3205;border-color:#d9b24a}
+.pend{color:var(--brassink);font-weight:600}
+.editing{background:var(--bg);border-left:4px solid var(--brass);padding:10px 14px;border-radius:8px;margin:0 0 16px;font-weight:500}
+.vh-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
+.filebtn{display:inline-flex;align-items:center;position:relative;cursor:pointer}
+.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
+.ph-img{display:block;max-width:100%;max-height:420px;border-radius:12px;margin:4px 0 12px}
+.ph-wait{color:var(--mute);margin:4px 0 12px}
+.ph .ph-img{margin-top:12px}
+.photoq{border-top:1px solid var(--line);margin-top:12px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.visit{scroll-margin-top:12px}
+.visit.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,35%{box-shadow:0 0 0 4px var(--brass)}100%{box-shadow:0 0 0 0 transparent}}
+.mode{justify-content:center;margin:0 0 16px}
+.wx{margin:16px 0 0;font-size:14px;color:var(--mute);text-align:left}
+.map{height:min(68vh,620px);min-height:380px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--panel);margin-top:12px;position:relative;z-index:0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;color:var(--mute);align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1.5px solid #2b1d1f}
+.legend .scale{display:inline-flex;gap:2px;margin-right:6px}.legend .scale i{margin:0}
+#mapNote{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}#mapNote .btn{min-height:40px}
+.leaflet-container{font-family:"Work Sans",system-ui,sans-serif}
+.leaflet-popup-content{color:#21181a;margin:12px 14px}
+.pop b{font-size:15px}.pop .meta{font-size:13px;color:#6b5f5c;margin:2px 0 4px}
+.pacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pbtn{display:inline-flex;align-items:center;min-height:38px;padding:0 10px;border-radius:9px;border:1.5px solid #e3dcd5;background:#f4f1ec;color:#21181a!important;font:600 13px "Work Sans",sans-serif;text-decoration:none;cursor:pointer}
+.wnum{background:#7a2234;color:#fff;border-radius:50%;display:grid!important;place-items:center;font:700 13px "Work Sans",sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.wrapped{background:linear-gradient(135deg,var(--claret),#33101a);color:#fff;border-radius:20px;padding:24px;margin-bottom:18px}
+.wrapped h2{font-size:clamp(30px,6vw,44px);color:#fff}.wrapped h2 span{color:var(--brass)}
+.wrapped p{color:#f0d9c4}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin:16px 0 6px}
+.wgrid div{background:rgba(255,255,255,.1);border-radius:14px;padding:12px 14px}
+.wgrid b{display:block;font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:34px;line-height:1.1;color:#fff}
+.wgrid span{font-size:14px;color:#f0d9c4}
+.wlist{list-style:none;margin:12px 0 0;padding:0}
+.wlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line)}
+.wrapped .wlist li{border-color:rgba(255,255,255,.16)}
+.wlist span{color:var(--mute)}.wrapped .wlist span{color:#f0d9c4}
+.wlist b{font-weight:700;text-align:right}
+.ychips{margin-top:12px}.ychips span{background:rgba(255,255,255,.1)!important;color:#fff;border-color:rgba(255,255,255,.25)!important}.ychips input:checked+span{background:var(--brass)!important;color:#33101a;border-color:var(--brass)!important}
+.scard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}
+.scard h2{font-size:28px;margin-bottom:12px}.scard h2 .meta{font-family:"Work Sans",sans-serif;font-size:15px;font-weight:600}
+.scard h3{font-family:"Work Sans",sans-serif;font-weight:700;font-size:17px;margin:18px 0 0}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vs div{border-radius:14px;padding:12px 14px;background:var(--bg);border-left:6px solid var(--c)}
+.vs b{display:block;font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:32px;line-height:1.1}
+.vs span{font-size:14px;color:var(--mute)}
+.verdict{font-weight:600;margin:14px 0}
+.vkey{display:flex;gap:16px;font-size:14px;margin-bottom:4px}.vkey span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.vrow{display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.vb{display:grid;gap:4px}.vb .track{height:9px}
+.vrow em{font-style:normal;font-weight:700;font-size:12px;line-height:1.35;text-align:right}
+.gb{grid-template-columns:180px minmax(0,1fr) 28px}
+.goosecard .who{margin-bottom:10px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}.dots span{width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(0,0,0,.25)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.bdg{background:var(--bg);border-radius:14px;padding:14px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bdg .be{font-size:30px;line-height:1.2;filter:grayscale(1);opacity:.45}
+.bdg b{font-size:15px;line-height:1.25}.bdg span{font-size:13px;color:var(--mute);line-height:1.35}
+.bdg em{font-style:normal;font-size:12px;font-weight:700;color:var(--mute);margin-top:4px}
+.bdg.on{background:light-dark(#fff6dd,#3a2c12);box-shadow:inset 0 0 0 2px var(--brass)}.bdg.on .be{filter:none;opacity:1}.bdg.on em{color:var(--brassink)}
+.prog{width:80%;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--brass)}
+@media(max-width:560px){.gb{grid-template-columns:128px minmax(0,1fr) 24px}.vrow{grid-template-columns:92px minmax(0,1fr) 28px}.scard,.wrapped{padding:18px}}
+</style>
 
 <script>
 {
@@ -289,53 +371,119 @@ const GOOSE=[['water','Water and snacks for me'],['friendly','Good space for me'
 const AV={"goose": "<svg class=\"avs gsv\" aria-hidden=\"true\" viewBox=\"-1 11 82 82\">\n<defs>\n <clipPath id=\"gsBody\"><path d=\"M72 44 C80 56 86 68 96 76 C106 81 118 81 130 78 C144 73 160 72 174 79 C184 84 192 92 196 104 C199 109 201 113 199 116 C203 118 202 122 198 123 C201 126 199 130 194 130 C189 136 188 146 190.5 151 L195.8 152 L191.8 155.5 L198.2 157.5 L193.4 160 C194.8 166 194.6 170 194.5 172 L199.6 174 L194.5 176.5 C194.5 178.5 194.5 180 194.5 181 C197.5 183 200 186 198 189 L186 189 C184 189 183 186 186 184 C187 178 187 172 186.8 168 L182 166.5 L186.4 164 L180.8 161.5 L185 159.5 C182 152 172 142 168 132 C165 124 164 116 160 110 C152 105 144 103 136 104 C128 107 121 116 117 123 C115 127 112 129 109 128 C114.5 128 115.5 131.5 111 133.5 C110 140 109 146 107.5 150 L112.3 152 L107.2 154 L111.6 157 L106 158.5 C105 164 104.8 168 104.6 171 L109.6 173 L104.6 175.5 C104.5 177 104.5 179 104.5 180 C106.5 183 108 186 106 189 L95 189 C93 189 92 186 95 184 C96.4 180 96.7 176 96.8 173 L92.3 171.5 L96.9 169.5 L92.8 167.5 L97 166 C97 164 97 163 97 162 C97 150 95 138 92 128 C89 122 86 116 84 110 C84 107 82 105 80 105 C82 103 82 101 79 100 C81 98 80 96 77 96 C78 93 76 91 74 91 C70 86 66 80 62 74 C60 70 58 66 56 60 Z\"/><\/clipPath>\n <clipPath id=\"gsHead\"><path d=\"M76 46 C76 40 75.5 34 74.8 30.4 C77 29.6 79.4 29.6 81.4 30.2 C79.2 28.4 76.6 27 73.8 26.6 C72 23.4 70.2 21.4 68 20 C70.6 18.8 73.6 18.8 76 19.6 C73.4 17.2 69.6 16.2 65.8 16.8 C63.2 16 60.4 15.6 58 15.6 C60.6 14 63.8 13.6 66.6 14 C63 12 58.6 12.4 55 14.2 C50.4 15.4 46.2 17.8 43 21.4 C36 25 26 31 19 37 C14 41 10 43 7 45 C3 47 3 53 7 55 C10 57 14 58 17 59 L15.2 66.5 L19.4 61.8 L19.8 70.6 L23.4 62.8 L25.4 72.6 L28.4 63.2 L30.6 70 L33 62.8 L35.6 67 L37.6 61.6 C44 61 50 62 56 61 C61 63 66 63 68 59 C72 57 76 52 76 46 Z\"/><\/clipPath>\n <clipPath id=\"gsEar\"><path d=\"M58 28 C64 24.5 74 25.5 78 31.5 C79 40 76 50 72.5 59 C70.8 63.5 69.6 67.5 68.6 72 C66.6 67.5 63.6 61.5 61.6 54 C59.6 46 57.4 37 58 28 Z\"/><\/clipPath>\n <linearGradient id=\"gsMuz\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"40\" x2=\"0\" y2=\"73\"><stop offset=\"0\" stop-color=\"#aab2b9\" stop-opacity=\"0\"/><stop offset=\".35\" stop-color=\"#aab2b9\" stop-opacity=\".85\"/><stop offset=\".72\" stop-color=\"#d3d7da\"/><stop offset=\"1\" stop-color=\"#f6f7f8\"/><\/linearGradient>\n <linearGradient id=\"gsEarG\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"28\" x2=\"0\" y2=\"72\"><stop offset=\"0\" stop-color=\"#272a2f\"/><stop offset=\".6\" stop-color=\"#3a3f45\"/><stop offset=\".8\" stop-color=\"#9aa2a9\"/><stop offset=\"1\" stop-color=\"#eef0f1\"/><\/linearGradient>\n <linearGradient id=\"gsTail\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"140\" x2=\"0\" y2=\"172\"><stop offset=\"0\" stop-color=\"#3a3f45\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#9aa2a9\"/><\/linearGradient>\n <filter id=\"gsBlur\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2.4\"/><\/filter>\n <filter id=\"gsBlur2\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"3.5\"/><\/filter>\n<\/defs>\n<rect x=\"0\" y=\"0\" width=\"240\" height=\"200\" fill=\"#f4e3c4\"/>\n<ellipse cx=\"148\" cy=\"190\" rx=\"70\" ry=\"5\" fill=\"rgba(0,0,0,.3)\"/>\n<g class=\"bob\" stroke=\"#17191c\" stroke-width=\"1.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\n <g class=\"tail\"><path d=\"M188 94 C200 104 206 122 205 140 C204 152 206 162 212 168 C214 170 218 170 221 166 C217 167 213 163 211 157 C209 148 210 138 210 126 C210 112 204 100 194 92 Z\" fill=\"#3a3f45\"/><path d=\"M209 156 C211 162 215 166 220 166\" fill=\"none\" stroke=\"#9aa2a9\" stroke-width=\"1.6\"/><\/g>\n <path d=\"M112 120 C116 130 120 136 120 146 C120 156 118 166 118 176 C118 180 117 183 116 184 C114 186 113 189 116 189 L128 189 C130 189 130 186 128 184 C127 180 127 176 128 170 C128.5 164 129 160 129.5 156 L134.6 154 L129.9 151 L134.9 148 L130.6 146 C131 142 131.5 139 132 136 C133 126 126 116 118 112 Z\" fill=\"#25282c\"/>\n <path d=\"M150 104 C150 116 154 126 160 134 C168 144 174 152 176 162 C177 170 177 178 176 182 C174 185 174 189 177 189 L189 189 C191 189 191 186 189 184 C188 178 188 170 188 162 C188 158 188.2 155 188.5 152 L193.8 150 L188.6 147 L193.4 144 L187.6 142 C187 136 186 132 186 128 C186 112 178 98 166 96 C158 96 152 98 150 104 Z\" fill=\"#25282c\"/>\n <path d=\"M72 44 C80 56 86 68 96 76 C106 81 118 81 130 78 C144 73 160 72 174 79 C184 84 192 92 196 104 C199 109 201 113 199 116 C203 118 202 122 198 123 C201 126 199 130 194 130 C189 136 188 146 190.5 151 L195.8 152 L191.8 155.5 L198.2 157.5 L193.4 160 C194.8 166 194.6 170 194.5 172 L199.6 174 L194.5 176.5 C194.5 178.5 194.5 180 194.5 181 C197.5 183 200 186 198 189 L186 189 C184 189 183 186 186 184 C187 178 187 172 186.8 168 L182 166.5 L186.4 164 L180.8 161.5 L185 159.5 C182 152 172 142 168 132 C165 124 164 116 160 110 C152 105 144 103 136 104 C128 107 121 116 117 123 C115 127 112 129 109 128 C114.5 128 115.5 131.5 111 133.5 C110 140 109 146 107.5 150 L112.3 152 L107.2 154 L111.6 157 L106 158.5 C105 164 104.8 168 104.6 171 L109.6 173 L104.6 175.5 C104.5 177 104.5 179 104.5 180 C106.5 183 108 186 106 189 L95 189 C93 189 92 186 95 184 C96.4 180 96.7 176 96.8 173 L92.3 171.5 L96.9 169.5 L92.8 167.5 L97 166 C97 164 97 163 97 162 C97 150 95 138 92 128 C89 122 86 116 84 110 C84 107 82 105 80 105 C82 103 82 101 79 100 C81 98 80 96 77 96 C78 93 76 91 74 91 C70 86 66 80 62 74 C60 70 58 66 56 60 Z\" fill=\"#3a3f45\"/>\n <g clip-path=\"url(#gsBody)\" stroke=\"none\">\n  <path d=\"M84 112 C92 128 104 128 116 116 C128 106 146 102 160 110 C164 116 166 122 168 128 C160 118 146 112 132 114 C118 118 106 132 92 130 Z\" fill=\"#272a2f\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M106 132 C105 150 103 166 104 184\" fill=\"none\" stroke=\"#272a2f\" stroke-width=\"4\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M193 132 C190 146 194 158 196 168 C196 174 195 180 196 184\" fill=\"none\" stroke=\"#272a2f\" stroke-width=\"4\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M60 64 C66 76 72 86 78 92\" fill=\"none\" stroke=\"#272a2f\" stroke-width=\"6\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M80 58 C90 70 100 76 116 77 C134 76 150 70 170 76 C182 81 188 88 192 96 C176 84 160 80 146 81 C128 84 108 86 94 80 C88 74 84 68 80 60 Z\" fill=\"#4f555c\" filter=\"url(#gsBlur2)\"/>\n  <ellipse cx=\"86\" cy=\"104\" rx=\"5\" ry=\"10\" fill=\"#9aa2a9\" opacity=\".5\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M97 136 C97 152 98 168 98 184\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"3\" opacity=\".7\" filter=\"url(#gsBlur)\"/><path d=\"M186 160 C187 170 187 178 187 184\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"2.6\" opacity=\".6\" filter=\"url(#gsBlur)\"/>\n <\/g>\n <path d=\"M170 92 C176 104 176 118 168 130\" fill=\"none\" stroke=\"#17191c\" stroke-width=\"1.4\"/>\n <path d=\"M178 98 C182 108 182 118 176 126\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"2.4\" opacity=\".55\"/>\n <path d=\"M106 112 C109 118 110 124 109 127\" fill=\"none\" stroke=\"#17191c\" stroke-width=\"1.4\"/>\n <path d=\"M118 96 C122 102 126 104 132 104\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"1.4\" opacity=\".5\"/>\n <path d=\"M98.5 185 L98.5 188.5 M102 185 L102 188.5 M189 185 L189 188.5 M192.5 185 L192.5 188.5\" stroke=\"#17191c\" stroke-width=\"1\"/>\n <path d=\"M85 63 C80 70 73 75 65 78 L67 83 C75 80 82 75 88 68 Z\" fill=\"#7a2234\"/>\n <circle cx=\"68\" cy=\"87\" r=\"3.4\" fill=\"#d9a441\"/><circle cx=\"68\" cy=\"87\" r=\"1.3\" fill=\"#a8761f\" stroke=\"none\"/>\n <g class=\"head\"><g transform=\"translate(72 58) scale(.9) translate(-72 -58)\">\n  <path d=\"M76 46 C76 40 75.5 34 74.8 30.4 C77 29.6 79.4 29.6 81.4 30.2 C79.2 28.4 76.6 27 73.8 26.6 C72 23.4 70.2 21.4 68 20 C70.6 18.8 73.6 18.8 76 19.6 C73.4 17.2 69.6 16.2 65.8 16.8 C63.2 16 60.4 15.6 58 15.6 C60.6 14 63.8 13.6 66.6 14 C63 12 58.6 12.4 55 14.2 C50.4 15.4 46.2 17.8 43 21.4 C36 25 26 31 19 37 C14 41 10 43 7 45 C3 47 3 53 7 55 C10 57 14 58 17 59 L15.2 66.5 L19.4 61.8 L19.8 70.6 L23.4 62.8 L25.4 72.6 L28.4 63.2 L30.6 70 L33 62.8 L35.6 67 L37.6 61.6 C44 61 50 62 56 61 C61 63 66 63 68 59 C72 57 76 52 76 46 Z\" fill=\"#3a3f45\"/>\n  <g clip-path=\"url(#gsHead)\" stroke=\"none\">\n   <path d=\"M2 44 C12 41 24 40 34 41 C44 42 52 48 58 56 C62 62 62 70 56 76 L10 76 L0 60 Z\" fill=\"url(#gsMuz)\" filter=\"url(#gsBlur)\"/>\n   <path d=\"M44 22 C50 18 60 18 68 22 C62 22 56 22 50 24 C47 24 45 23 44 22 Z\" fill=\"#4f555c\" filter=\"url(#gsBlur)\"/>\n   <path d=\"M60 50 C66 52 72 48 76 44 L80 70 L56 70 Z\" fill=\"#272a2f\" filter=\"url(#gsBlur)\"/>\n  <\/g>\n  <path d=\"M19.6 63 L19.8 67.5 M24.6 64 L25 69.5 M30.2 64 L30.5 67.8\" fill=\"none\" stroke=\"#9aa2a9\" stroke-width=\".9\" opacity=\".9\"/>\n  <path d=\"M46 21 C52 17.6 59 16.8 66 18.4 M50.5 22.8 C57 20.2 64 20.4 71 23.6 M57 25.2 C63 23.6 69 24.8 74 28.4\" fill=\"none\" stroke=\"#727b83\" stroke-width=\"1.1\" opacity=\".9\"/>\n  <path d=\"M9 52 C15 54.6 24 55 31 52.4\" fill=\"none\" stroke=\"#3a3f45\" stroke-width=\"1.3\"/>\n  <path d=\"M35.2 25.4 C37.4 22.4 42.6 21.8 46.2 24.2\" fill=\"none\" stroke=\"#8d959c\" stroke-width=\"1.7\" opacity=\".9\"/>\n  <g class=\"eye\" stroke=\"none\">\n   <ellipse cx=\"40.4\" cy=\"32.6\" rx=\"4.5\" ry=\"5.1\" fill=\"#1a120c\"/>\n   <ellipse cx=\"40.6\" cy=\"33.5\" rx=\"3\" ry=\"3.4\" fill=\"#3d2717\" opacity=\".8\"/>\n   <ellipse cx=\"40.6\" cy=\"33.6\" rx=\"1.7\" ry=\"1.9\" fill=\"#0b0705\"/>\n   <ellipse cx=\"42.1\" cy=\"30.7\" rx=\"1.8\" ry=\"1.6\" fill=\"#fff\"/><circle cx=\"38.9\" cy=\"35.2\" r=\".75\" fill=\"#fff\" opacity=\".8\"/>\n  <\/g>\n  <path d=\"M36 28.9 C38.2 26.9 42.6 26.9 44.9 29.1\" fill=\"none\" stroke=\"#17191c\" stroke-width=\"1\"/>\n  <path d=\"M3.5 47 C3.5 42.5 8 41 12 42.5 C15 44 15.5 48.5 12.5 50 C9 51.5 3.5 51 3.5 47 Z\" fill=\"#101113\"/>\n  <path d=\"M5.5 45 C6.5 43.6 8.8 43.3 10 44.2\" fill=\"none\" stroke=\"#7b8187\" stroke-width=\"1.2\"/>\n  <g class=\"ear\">\n   <path d=\"M58 28 C64 24.5 74 25.5 78 31.5 C79 40 76 50 72.5 59 C70.8 63.5 69.6 67.5 68.6 72 C66.6 67.5 63.6 61.5 61.6 54 C59.6 46 57.4 37 58 28 Z\" fill=\"url(#gsEarG)\"/>\n   <path d=\"M67.5 32 C68.5 40 68.6 48 68 56\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"1.6\" opacity=\".6\"/>\n  <\/g>\n <\/g><\/g>\n<\/g>\n<\/svg>"};
 const PEOPLE={james:{n:'James',c:'#2f5fa8',k:'james'},naomi:{n:'Naomi',c:'#7a3e9d',k:'naomi'}};
 const pic=(k,cls)=>`<span class="avw ${cls||''}">${AV[k]}</span>`;
-// [name, place, Google rating, est. drive mins from Stubbs Close (measured from the Carpenters Arms), dog friendly, garden, food, village|town]  (y = yes, n = no, ? = not known)
-const PUBS=[["The Anchor","Aspley Guise",4.6,21,"?","?","y","village"],["The Anglers Retreat","Marsworth",4.4,20,"y","?","y","village"],["Axe & Compass","Heath and Reach",4.4,14,"?","?","y","village"],["The Barley Mow","Cosgrove",4.5,27,"y","?","y","village"],["The Bell Hotel","Winslow",4.4,16,"?","?","y","town"],["The Bell, Chearsley","Chearsley",4.6,26,"?","y","y","village"],["The Bell, Hardwick","Hardwick",4.5,14,"y","y","y","village"],["The Bell, Toddington","Toddington",4.2,24,"?","?","n","village"],["The Bell, Tring","Tring",4.5,24,"?","?","y","town"],["The Betsey Wynne","Swanbourne",4.4,10,"?","?","y","village"],["The Black Boy","Oving",4.5,15,"?","y","y","village"],["The Black Horse, Great Linford","Great Linford",4.5,26,"y","?","y","town"],["The Black Horse, Leighton Buzzard","Leighton Buzzard",4.4,13,"?","y","y","town"],["The Black Horse, Tring","Tring",4.3,23,"y","?","y","town"],["Black Lion","Leighton Buzzard",4.7,12,"?","y","n","town"],["The Blackbird","Padbury",4.6,22,"?","?","y","village"],["The Boot Inn","Soulbury",4.5,8,"y","y","y","village"],["The Broad Leys","Aylesbury",4.3,19,"?","?","y","town"],["The Buckingham Arms","Linslade",4.2,11,"?","y","n","town"],["The Bull & Butcher","Akeley",4.6,29,"?","y","y","village"],["The Bull and Butcher","Fenny Stratford",4.3,16,"?","?","y","town"],["The Bull Inn","Newport Pagnell",4.5,28,"?","?","y","town"],["The Carpenters Arms, Harlington","Harlington",4.6,28,"?","?","y","village"],["The Carpenters Arms, Stewkley","Stewkley",4.5,2,"?","?","y","village"],["The Coachmakers Arms","Newport Pagnell",4.3,28,"y","?","y","town"],["Cock Inn","Wing",4.3,9,"?","y","y","village"],["The Cock Inn","Hanslope",4.7,29,"?","?","y","village"],["The Crooked Billet, Kingswood","Kingswood",4.3,26,"?","?","y","village"],["The Crooked Billet, Newton Longville","Newton Longville",4.3,12,"?","?","y","village"],["The Cross Keys","Woolstone",4.7,21,"?","?","y","town"],["The Crown Inn","Stony Stratford",4.2,25,"?","?","n","town"],["The Crown, Cuddington","Cuddington",4.6,27,"?","y","y","village"],["The Crown, Granborough","Granborough",4.6,16,"?","y","y","village"],["The Dolphin, Newport Pagnell","Newport Pagnell",4.2,28,"?","?","n","town"],["The Dolphin, Stoke Hammond","Stoke Hammond",4.7,10,"?","?","y","village"],["The Dove","Newport Pagnell",4.4,28,"y","y","n","town"],["The Duke Of Wellington","Stony Stratford",4.3,25,"?","?","?","town"],["The Eight Belles","Bletchley",4.7,15,"y","?","y","town"],["The Fancott","Toddington",4.1,25,"y","y","y","village"],["The Farmer's Boy","Kensworth",4.5,28,"y","?","y","village"],["The Feathers","Aylesbury",4.1,19,"?","y","y","town"],["The Fir Tree Inn","Woburn Sands",4.4,20,"y","?","y","village"],["The Five Arrows","Waddesdon",4.5,21,"?","?","y","village"],["The Five Bells","Stanbridge",4.4,17,"?","?","y","village"],["The Five Elms","Weedon",4.9,15,"?","y","y","village"],["The Flying Fox","Woburn",4.1,17,"?","?","y","village"],["The Fox & Hounds","Stony Stratford",4.2,25,"?","y","y","town"],["The George & Dragon","Quainton",4.6,19,"?","?","y","village"],["The George, Little Brickhill","Little Brickhill",4.7,16,"y","y","y","village"],["The George, Winslow","Winslow",4.5,16,"y","?","y","town"],["The Globe Inn","Leighton Buzzard",4.2,11,"y","y","y","town"],["The Golden Bell","Leighton Buzzard",4.5,12,"?","y","y","town"],["The Grand Junction","Buckingham",4.5,27,"?","y","y","town"],["The Grand Junction Arms","Bulbourne",4.1,21,"y","y","y","village"],["The Grapes","Aylesbury",4.9,19,"y","?","y","town"],["The Green Man, Eversholt","Eversholt",4.5,22,"?","?","y","village"],["The Green Man, Mursley","Mursley",4.2,10,"?","y","n","village"],["The Greyhound Inn","Aldbury",4.4,25,"?","y","y","village"],["The Greyhound Pub","Wigginton",4.5,26,"y","?","y","village"],["The Griffin","Toddington",4.1,24,"?","?","y","village"],["The Grove Lock","Grove",4.2,12,"?","y","y","village"],["The Half Moon","Wilstone",4.6,19,"y","?","y","village"],["The Hare","Southcott",4.5,10,"y","y","y","town"],["The Harrow","Aylesbury",4.1,19,"?","y","y","town"],["The Heath Inn","Heath and Reach",4.4,14,"y","?","y","village"],["The King's Head","Aylesbury",4.5,19,"?","y","y","town"],["The Kings Arms, Newport Pagnell","Newport Pagnell",4.3,28,"?","?","y","town"],["The Kings Arms, Tring","Tring",4.6,24,"y","y","y","town"],["The Kings Head, Buckingham","Buckingham",4.3,27,"?","?","y","town"],["The Kings Head, Haddenham","Haddenham",4.6,27,"y","y","y","village"],["The Lion","Waddesdon",4.4,21,"?","y","y","village"],["The Mitre","Buckingham",4.7,27,"y","y","y","town"],["The Nags Head, Great Linford","Great Linford",4.5,25,"y","?","y","town"],["The Nags Head, Winslow","Winslow",4.6,15,"?","y","y","town"],["The Navigation Inn","Cosgrove",4.3,26,"?","y","y","village"],["The New Inn, Buckingham","Buckingham",4.7,27,"?","?","y","town"],["The New Inn, Padbury","Padbury",4.6,22,"y","y","y","village"],["The New Queen Victoria","Wolverton",4.5,24,"?","y","y","town"],["The North Western","Wolverton",4.5,25,"?","?","y","town"],["The Oak","Aston Clinton",4.4,20,"?","?","y","village"],["The Oddfellows Arms","Toddington",4.6,24,"?","?","y","village"],["The Old Farm Inn","Totternhoe",4.4,22,"?","y","y","village"],["The Old George","Stony Stratford",4.2,25,"?","?","n","town"],["The Old Red Lion","Great Brickhill",4.5,13,"y","y","y","village"],["The Old Sun","Harlington",4.5,28,"?","y","?","village"],["The Old Swan","Cheddington",4.6,17,"?","?","y","village"],["The Old Thatched Inn","Adstock",4.7,20,"?","?","y","village"],["The Old White Lion","Wicken",4.8,26,"y","?","y","village"],["The Picture House","Leighton Buzzard",4.1,13,"?","y","y","town"],["The Pilgrim","North Marston",4.7,15,"?","y","y","village"],["The Prince of Wales","Steeple Claydon",4.5,24,"?","?","n","village"],["The Queen's Head","Long Marston",4.4,17,"?","y","y","village"],["The Queens Head, Aylesbury","Aylesbury",4.3,19,"?","y","?","town"],["The Queens Head, Chackmore","Chackmore",4.6,26,"?","?","y","village"],["The Queens Head, Tebworth","Tebworth",4.7,21,"y","y","y","village"],["The Red Lion","Marsworth",4.4,19,"y","y","y","village"],["The Red Lion at Milton Bryan","Milton Bryan",4.4,20,"?","y","y","village"],["The Rising Sun","Haddenham",4.6,26,"y","?","?","village"],["The Robin Hood","Tring",4.5,24,"y","?","y","town"],["The Rockwood","Aylesbury",4.5,19,"?","y","y","town"],["Rose & Crown, Newport Pagnell","Newport Pagnell",4.6,28,"y","?","y","town"],["Rose & Crown, Wingrave","Wingrave",4.6,12,"?","?","y","village"],["Rose and Crown","Ivinghoe",4.6,20,"y","y","y","village"],["The Royal Oak","Woburn Sands",4.5,19,"?","?","y","village"],["Seven Stars","Dinton",4.7,26,"?","?","y","village"],["The Ship Inn","Leighton Buzzard",4.4,11,"?","?","y","town"],["The Shoulder of Mutton, Calverton","Calverton",4.3,23,"?","?","n","town"],["The Shoulder of Mutton, Little Horwood","Little Horwood",4.7,15,"y","y","y","village"],["The Stag, Leighton Buzzard","Leighton Buzzard",4.4,13,"y","?","y","town"],["The Stag, Mentmore","Mentmore",4.7,14,"?","y","y","village"],["The Station Tavern","Woburn Sands",4.5,20,"?","?","y","village"],["The Swan, Stewkley","Stewkley",4.5,4,"?","y","y","village"],["The Swan, Woburn Sands","Woburn Sands",4.4,20,"?","?","y","village"],["Three Horseshoes","Drayton Parslow",4.3,8,"y","y","y","village"],["The Three Horseshoes","Cheddington",4.5,16,"y","y","y","village"],["The Three Locks","Stoke Hammond",4.2,10,"?","y","y","village"],["The Traveller's Rest","Edlesborough",4.3,22,"?","?","y","village"],["The Trooper","Aldbury",4.4,26,"?","y","y","village"],["The Tufted Duck","Tring",4.4,24,"y","?","y","town"],["The Two Brewers","Thornborough",4.7,21,"?","y","?","village"],["The Unicorn","Cublington",4.4,8,"?","y","y","village"],["The Vaults Bar","Stony Stratford",4.4,25,"?","?","y","town"],["The Village Swan","Ivinghoe Aston",4.8,19,"y","?","y","village"],["The Watts Arms","Hanslope",4.5,29,"y","y","y","village"],["The Wavendon Arms","Wavendon",4.4,21,"?","?","y","village"],["The Weathercock","Woburn Sands",4.3,20,"y","y","y","village"],["The Weavers","Aylesbury",4.5,18,"?","?","y","town"],["The Wheatsheaf, Bow Brickhill","Bow Brickhill",4.5,17,"y","y","y","village"],["The Wheatsheaf, Maids Moreton","Maids Moreton",4.7,27,"y","y","n","village"],["The White Horse, Eaton Bray","Eaton Bray",4.3,19,"?","?","y","village"],["The White Horse, Linslade","Linslade",4.4,11,"?","?","?","town"],["The White Swan","Whitchurch",4.6,13,"?","y","y","village"],["The Woolpack","Buckingham",4.2,27,"y","y","y","town"],["Ye Olde Swan","Woughton on the Green",4.4,19,"?","?","y","town"]];
+// [name, place, Google rating, est. drive mins from Stubbs Close (measured from the Carpenters Arms), dog friendly, garden, food, village|town, lat, lng]  (y = yes, n = no, ? = not known)
+const PUBS=[["The Anchor","Aspley Guise",4.6,21,"?","?","y","village",52.01432,-0.628],["The Anglers Retreat","Marsworth",4.4,20,"y","?","y","village",51.81794,-0.66815],["Axe & Compass","Heath and Reach",4.4,14,"?","?","y","village",51.94173,-0.65508],["The Barley Mow","Cosgrove",4.5,27,"y","?","y","village",52.07584,-0.84541],["The Bell Hotel","Winslow",4.4,16,"?","?","y","town",51.94115,-0.88146],["The Bell, Chearsley","Chearsley",4.6,26,"?","y","y","village",51.78931,-0.96116],["The Bell, Hardwick","Hardwick",4.5,14,"y","y","y","village",51.86613,-0.83188],["The Bell, Toddington","Toddington",4.2,24,"?","?","n","village",51.9496,-0.53256],["The Bell, Tring","Tring",4.5,24,"?","?","y","town",51.7936,-0.66113],["The Betsey Wynne","Swanbourne",4.4,10,"?","?","y","village",51.9391,-0.83058],["The Black Boy","Oving",4.5,15,"?","y","y","village",51.88543,-0.86502],["The Black Horse, Great Linford","Great Linford",4.5,26,"y","?","y","town",52.07306,-0.76688],["The Black Horse, Leighton Buzzard","Leighton Buzzard",4.4,13,"?","y","y","town",51.91786,-0.66084],["The Black Horse, Tring","Tring",4.3,23,"y","?","y","town",51.79525,-0.66293],["Black Lion","Leighton Buzzard",4.7,12,"?","y","n","town",51.91583,-0.66389],["The Blackbird","Padbury",4.6,22,"?","?","y","village",51.96945,-0.95486],["The Boot Inn","Soulbury",4.5,8,"y","y","y","village",51.93365,-0.71745],["The Broad Leys","Aylesbury",4.3,19,"?","?","y","town",51.81009,-0.80379],["The Buckingham Arms","Linslade",4.2,11,"?","y","n","town",51.91742,-0.67458],["The Bull & Butcher","Akeley",4.6,29,"?","y","y","village",52.03345,-0.96962],["The Bull and Butcher","Fenny Stratford",4.3,16,"?","?","y","town",51.99674,-0.71699],["The Bull Inn","Newport Pagnell",4.5,28,"?","?","y","town",52.08514,-0.71802],["The Carpenters Arms, Harlington","Harlington",4.6,28,"?","?","y","village",51.96247,-0.49223],["The Carpenters Arms, Stewkley","Stewkley",4.5,2,"?","?","y","village",51.91977,-0.75911],["The Coachmakers Arms","Newport Pagnell",4.3,28,"y","?","y","town",52.0855,-0.72609],["Cock Inn","Wing",4.3,9,"?","y","y","village",51.89552,-0.71971],["The Cock Inn","Hanslope",4.7,29,"?","?","y","village",52.11491,-0.82846],["The Crooked Billet, Kingswood","Kingswood",4.3,26,"?","?","y","village",51.86412,-0.99391],["The Crooked Billet, Newton Longville","Newton Longville",4.3,12,"?","?","y","village",51.97584,-0.77321],["The Cross Keys","Woolstone",4.7,21,"?","?","y","town",52.04178,-0.72673],["The Crown Inn","Stony Stratford",4.2,25,"?","?","n","town",52.05582,-0.85391],["The Crown, Cuddington","Cuddington",4.6,27,"?","y","y","village",51.7938,-0.93078],["The Crown, Granborough","Granborough",4.6,16,"?","y","y","village",51.91986,-0.8867],["The Dolphin, Newport Pagnell","Newport Pagnell",4.2,28,"?","?","n","town",52.08656,-0.72468],["The Dolphin, Stoke Hammond","Stoke Hammond",4.7,10,"?","?","y","village",51.95517,-0.71707],["The Dove","Newport Pagnell",4.4,28,"y","y","n","town",52.08674,-0.74313],["The Duke Of Wellington","Stony Stratford",4.3,25,"?","?","?","town",52.05755,-0.84775],["The Eight Belles","Bletchley",4.7,15,"y","?","y","town",51.99278,-0.74154],["The Fancott","Toddington",4.1,25,"y","y","y","village",51.93925,-0.5144],["The Farmer's Boy","Kensworth",4.5,28,"y","?","y","village",51.85314,-0.50916],["The Feathers","Aylesbury",4.1,19,"?","y","y","town",51.81747,-0.81309],["The Fir Tree Inn","Woburn Sands",4.4,20,"y","?","y","village",52.01018,-0.64594],["The Five Arrows","Waddesdon",4.5,21,"?","?","y","village",51.8455,-0.92517],["The Five Bells","Stanbridge",4.4,17,"?","?","y","village",51.90683,-0.60152],["The Five Elms","Weedon",4.9,15,"?","y","y","village",51.85563,-0.81948],["The Flying Fox","Woburn",4.1,17,"?","?","y","village",51.96407,-0.64311],["The Fox & Hounds","Stony Stratford",4.2,25,"?","y","y","town",52.05795,-0.85521],["The George & Dragon","Quainton",4.6,19,"?","?","y","village",51.87438,-0.91659],["The George, Little Brickhill","Little Brickhill",4.7,16,"y","y","y","village",51.98268,-0.67653],["The George, Winslow","Winslow",4.5,16,"y","?","y","town",51.94123,-0.88178],["The Globe Inn","Leighton Buzzard",4.2,11,"y","y","y","town",51.92767,-0.67353],["The Golden Bell","Leighton Buzzard",4.5,12,"?","y","y","town",51.91549,-0.66437],["The Grand Junction","Buckingham",4.5,27,"?","y","y","town",52.00144,-0.98487],["The Grand Junction Arms","Bulbourne",4.1,21,"y","y","y","village",51.81351,-0.64806],["The Grapes","Aylesbury",4.9,19,"y","?","y","town",51.81598,-0.81182],["The Green Man, Eversholt","Eversholt",4.5,22,"?","?","y","village",51.98242,-0.56959],["The Green Man, Mursley","Mursley",4.2,10,"?","y","n","village",51.95106,-0.81261],["The Greyhound Inn","Aldbury",4.4,25,"?","y","y","village",51.80309,-0.60197],["The Greyhound Pub","Wigginton",4.5,26,"y","?","y","village",51.78123,-0.64076],["The Griffin","Toddington",4.1,24,"?","?","y","village",51.95027,-0.53148],["The Grove Lock","Grove",4.2,12,"?","y","y","village",51.89813,-0.67176],["The Half Moon","Wilstone",4.6,19,"y","?","y","village",51.81862,-0.68959],["The Hare","Southcott",4.5,10,"y","y","y","town",51.91408,-0.68153],["The Harrow","Aylesbury",4.1,19,"?","y","y","town",51.81717,-0.81244],["The Heath Inn","Heath and Reach",4.4,14,"y","?","y","village",51.94919,-0.65542],["The King's Head","Aylesbury",4.5,19,"?","y","y","town",51.81651,-0.81347],["The Kings Arms, Newport Pagnell","Newport Pagnell",4.3,28,"?","?","y","town",52.08443,-0.71802],["The Kings Arms, Tring","Tring",4.6,24,"y","y","y","town",51.79148,-0.66576],["The Kings Head, Buckingham","Buckingham",4.3,27,"?","?","y","town",52.00107,-0.98658],["The Kings Head, Haddenham","Haddenham",4.6,27,"y","y","y","village",51.76905,-0.93073],["The Lion","Waddesdon",4.4,21,"?","y","y","village",51.84589,-0.92324],["The Mitre","Buckingham",4.7,27,"y","y","y","town",51.99433,-0.99286],["The Nags Head, Great Linford","Great Linford",4.5,25,"y","?","y","town",52.07103,-0.75814],["The Nags Head, Winslow","Winslow",4.6,15,"?","y","y","town",51.94093,-0.87698],["The Navigation Inn","Cosgrove",4.3,26,"?","y","y","village",52.08515,-0.85161],["The New Inn, Buckingham","Buckingham",4.7,27,"?","?","y","town",51.99773,-0.98582],["The New Inn, Padbury","Padbury",4.6,22,"y","y","y","village",51.97065,-0.95215],["The New Queen Victoria","Wolverton",4.5,24,"?","y","y","town",52.06243,-0.81002],["The North Western","Wolverton",4.5,25,"?","?","y","town",52.06313,-0.80959],["The Oak","Aston Clinton",4.4,20,"?","?","y","village",51.80416,-0.72719],["The Oddfellows Arms","Toddington",4.6,24,"?","?","y","village",51.94917,-0.5315],["The Old Farm Inn","Totternhoe",4.4,22,"?","y","y","village",51.87989,-0.5631],["The Old George","Stony Stratford",4.2,25,"?","?","n","town",52.05664,-0.85273],["The Old Red Lion","Great Brickhill",4.5,13,"y","y","y","village",51.96306,-0.68576],["The Old Sun","Harlington",4.5,28,"?","y","?","village",51.96131,-0.49253],["The Old Swan","Cheddington",4.6,17,"?","?","y","village",51.84442,-0.66063],["The Old Thatched Inn","Adstock",4.7,20,"?","?","y","village",51.9654,-0.93011],["The Old White Lion","Wicken",4.8,26,"y","?","y","village",52.04788,-0.9122],["The Picture House","Leighton Buzzard",4.1,13,"?","y","y","town",51.91604,-0.66028],["The Pilgrim","North Marston",4.7,15,"?","y","y","village",51.8978,-0.87467],["The Prince of Wales","Steeple Claydon",4.5,24,"?","?","n","village",51.93594,-0.98943],["The Queen's Head","Long Marston",4.4,17,"?","y","y","village",51.83206,-0.69767],["The Queens Head, Aylesbury","Aylesbury",4.3,19,"?","y","?","town",51.81676,-0.81434],["The Queens Head, Chackmore","Chackmore",4.6,26,"?","?","y","village",52.01638,-1.0031],["The Queens Head, Tebworth","Tebworth",4.7,21,"y","y","y","village",51.93056,-0.56017],["The Red Lion","Marsworth",4.4,19,"y","y","y","village",51.82361,-0.66703],["The Red Lion at Milton Bryan","Milton Bryan",4.4,20,"?","y","y","village",51.96176,-0.58434],["The Rising Sun","Haddenham",4.6,26,"y","?","?","village",51.77349,-0.92984],["The Robin Hood","Tring",4.5,24,"y","?","y","town",51.79479,-0.65827],["The Rockwood","Aylesbury",4.5,19,"?","y","y","town",51.81748,-0.81421],["Rose & Crown, Newport Pagnell","Newport Pagnell",4.6,28,"y","?","y","town",52.08413,-0.72403],["Rose & Crown, Wingrave","Wingrave",4.6,12,"?","?","y","village",51.86277,-0.73756],["Rose and Crown","Ivinghoe",4.6,20,"y","y","y","village",51.83749,-0.62974],["The Royal Oak","Woburn Sands",4.5,19,"?","?","y","village",52.0094,-0.64721],["Seven Stars","Dinton",4.7,26,"?","?","y","village",51.78973,-0.8952],["The Ship Inn","Leighton Buzzard",4.4,11,"?","?","y","town",51.91462,-0.67294],["The Shoulder of Mutton, Calverton","Calverton",4.3,23,"?","?","n","town",52.04603,-0.84966],["The Shoulder of Mutton, Little Horwood","Little Horwood",4.7,15,"y","y","y","village",51.97043,-0.85158],["The Stag, Leighton Buzzard","Leighton Buzzard",4.4,13,"y","?","y","town",51.923,-0.66019],["The Stag, Mentmore","Mentmore",4.7,14,"?","y","y","village",51.86863,-0.68387],["The Station Tavern","Woburn Sands",4.5,20,"?","?","y","village",52.01786,-0.6532],["The Swan, Stewkley","Stewkley",4.5,4,"?","y","y","village",51.92916,-0.76446],["The Swan, Woburn Sands","Woburn Sands",4.4,20,"?","?","y","village",52.01062,-0.6469],["Three Horseshoes","Drayton Parslow",4.3,8,"y","y","y","village",51.94873,-0.78052],["The Three Horseshoes","Cheddington",4.5,16,"y","y","y","village",51.84836,-0.66518],["The Three Locks","Stoke Hammond",4.2,10,"?","y","y","village",51.94702,-0.70517],["The Traveller's Rest","Edlesborough",4.3,22,"?","?","y","village",51.85079,-0.58],["The Trooper","Aldbury",4.4,26,"?","y","y","village",51.80017,-0.60308],["The Tufted Duck","Tring",4.4,24,"y","?","y","town",51.79306,-0.66223],["The Two Brewers","Thornborough",4.7,21,"?","y","?","village",51.99562,-0.9157],["The Unicorn","Cublington",4.4,8,"?","y","y","village",51.89169,-0.78209],["The Vaults Bar","Stony Stratford",4.4,25,"?","?","y","town",52.05735,-0.85349],["The Village Swan","Ivinghoe Aston",4.8,19,"y","?","y","village",51.85348,-0.61785],["The Watts Arms","Hanslope",4.5,29,"y","y","y","village",52.11584,-0.82979],["The Wavendon Arms","Wavendon",4.4,21,"?","?","y","village",52.02694,-0.66861],["The Weathercock","Woburn Sands",4.3,20,"y","y","y","village",52.01612,-0.64962],["The Weavers","Aylesbury",4.5,18,"?","?","y","town",51.82025,-0.80586],["The Wheatsheaf, Bow Brickhill","Bow Brickhill",4.5,17,"y","y","y","village",52.00321,-0.68572],["The Wheatsheaf, Maids Moreton","Maids Moreton",4.7,27,"y","y","n","village",52.01396,-0.97532],["The White Horse, Eaton Bray","Eaton Bray",4.3,19,"?","?","y","village",51.87845,-0.5937],["The White Horse, Linslade","Linslade",4.4,11,"?","?","?","town",51.91613,-0.67186],["The White Swan","Whitchurch",4.6,13,"?","y","y","village",51.87729,-0.83271],["The Woolpack","Buckingham",4.2,27,"y","y","y","town",51.99813,-0.9879],["Ye Olde Swan","Woughton on the Green",4.4,19,"?","?","y","town",52.02919,-0.72359]];
 const STEPS=['Pub','James','Naomi','Together','Goose','Save'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const blank=()=>({pub:'',place:'',google:'',date:today(),james:{note:''},naomi:{note:''},joint:{},goose:{}});
-let draft=blank(),step=0,visits=[],confirmId=null,saving=false,loaded=false;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const blank=()=>({pub:'',place:'',google:'',date:today(),james:{note:''},naomi:{note:''},joint:{},goose:{},editId:null,savedAt:null,photo:'',newPhoto:null,removePhoto:false});
+let draft=blank(),step=0,visits=[],stars=new Set(),confirmId=null,saving=false,loaded=false,lastLoad=0,cur='new';
+let server=LS.get('publog-cache',null)||{visits:[],stars:[],t:0};
+let queue=LS.get('publog-queue',[]),queueErr=null,flushing=false;
 const getPass=()=>{try{return localStorage.getItem('publog-pass')||''}catch(e){return ''}};
 const setPass=v=>{try{v?localStorage.setItem('publog-pass',v):localStorage.removeItem('publog-pass')}catch(e){}};
 const configured=()=>/^https:\/\/script\.google\.com\//.test(API_URL);
-async function api(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
-async function load(){if(!configured()){status('Setup needed: paste your Google Apps Script web app URL into API_URL near the bottom of index.html.');$('list').innerHTML='';return}
- try{const r=await fetch(API_URL+'?action=list');const j=await r.json();if(!j.ok)throw 0;visits=j.visits.map(v=>Object.assign({_id:v.id},v));loaded=true;status('');if(!$('resView').hidden)drawResults();const dl=$('publist');if(typeof onFilter==='function')onFilter();if(dl)dl.innerHTML=allPubs().map(p=>`<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}catch(e){status('Could not load saved visits. Check your connection, or that the Apps Script web app is deployed for Anyone.')}}
-try{const s=JSON.parse(localStorage.getItem('publog-draft')||'null');if(s&&s.d){draft=Object.assign(blank(),s.d);step=Math.min(Math.max(+s.s||0,0),5)}}catch(e){}
-const keep=()=>{try{localStorage.setItem('publog-draft',JSON.stringify({d:draft,s:step}))}catch(e){}};
+const key=s=>String(s||'').trim().toLowerCase();
 
+/* ---------- talking to the Google Sheet, with an offline queue ---------- */
+async function send(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);
+ try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
+function enqueue(body,quiet){queue.push(body);
+ if(!LS.set('publog-queue',queue)){if(body.photo){delete body.photo;status('This phone is short of storage, so the photo was left off. The visit itself is saved.')}
+  if(!LS.set('publog-queue',queue))status('This phone is out of storage. Keep the app open until this change sends.')}
+ applyLocal();quiet?drawQueue():refresh();flush()}
+function applyLocal(){let vs=(server.visits||[]).map(v=>Object.assign({},v,{_id:v.id}));const st=new Set((server.stars||[]).map(key));
+ for(const b of queue){
+  if((b.action==='add'||b.action==='save')&&b.visit){const v=Object.assign({},b.visit,{_id:b.visit.id,_pending:true});
+   if(b.photo)v._local='data:'+(b.photo.type||'image/jpeg')+';base64,'+b.photo.data;else if(b.removePhoto)v.photo='';
+   const i=vs.findIndex(x=>x.id===v.id);if(i>=0){if(!b.photo&&!b.removePhoto&&vs[i]._local)v._local=vs[i]._local;vs[i]=v}else vs.push(v)}
+  else if(b.action==='delete')vs=vs.filter(x=>x.id!==b.id);
+  else if(b.action==='star'){b.on?st.add(key(b.pub)):st.delete(key(b.pub))}}
+ visits=vs;stars=st}
+async function flush(){if(flushing||!queue.length||!configured())return;flushing=true;drawQueue();let sent=0;
+ try{while(queue.length){const p=getPass();if(!p){queueErr='nopass';break}
+   let r;try{r=await send(Object.assign({},queue[0],{pass:p}))}catch(e){queueErr='offline';break}
+   if(!r||!r.ok){queueErr=r&&r.error||'error';if(queueErr==='passcode')setPass('');break}
+   queue.shift();LS.set('publog-queue',queue);sent++;queueErr=null}}
+ finally{flushing=false;drawQueue();if(sent)load()}}
+function drawQueue(){const q=$('queueBar'),n=queue.length;if(!n){q.hidden=true;q.innerHTML='';return}q.hidden=false;
+ const what=`${n} change${n>1?'s':''} saved on this phone`;let msg,extra='',drop=false;
+ if(flushing)msg=`Sending ${what.replace(' saved on this phone','')}…`;
+ else if(queueErr==='passcode'||queueErr==='nopass'){msg=`${what}, waiting for the passcode${queueErr==='passcode'?' (the one on this phone was turned down)':''}.`;extra=`<input class="in" id="qPass" type="password" placeholder="Passcode" autocomplete="current-password" aria-label="Passcode">`}
+ else if(queueErr&&queueErr!=='offline'){msg=`${what}. The Google Sheet replied “${esc(queueErr)}”, so it may need the latest Code.gs.`;drop=true}
+ else msg=`${what}, waiting for signal. They'll send by themselves.`;
+ q.innerHTML=`<span>${msg}</span>${extra}<span class="qb"><button type="button" class="btn" id="qSend" ${flushing?'disabled':''}>Send now</button>${drop?'<button type="button" class="btn ghost" id="qDrop">Discard</button>':''}</span>`}
+$('queueBar').addEventListener('click',e=>{
+ if(e.target.id==='qSend'){const p=$('qPass');if(p&&p.value.trim())setPass(p.value.trim());queueErr=null;flush()}
+ if(e.target.id==='qDrop'&&confirm(`Discard ${queue.length} change(s) that haven't reached the Google Sheet? This can't be undone.`)){queue=[];LS.set('publog-queue',queue);queueErr=null;applyLocal();refresh()}});
+window.addEventListener('online',()=>{queueErr=null;flush();load()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){flush();if(Date.now()-lastLoad>60000)load()}});
+setInterval(()=>{if(queue.length&&!flushing&&queueErr!=='passcode'&&queueErr!=='nopass')flush()},30000);
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?m+' minutes ago':m<1440?Math.round(m/60)+' hour'+(m<120?'':'s')+' ago':'on '+new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+async function load(){if(!configured()){status('Setup needed: paste your Google Apps Script web app URL into API_URL near the bottom of index.html.');return}
+ try{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);const r=await fetch(API_URL+'?action=list',{signal:c.signal});clearTimeout(t);const j=await r.json();if(!j.ok)throw 0;
+  server={visits:j.visits||[],stars:j.stars||[],t:Date.now()};LS.set('publog-cache',server);lastLoad=Date.now();status('')}
+ catch(e){status(server.t?`No signal right now, so this shows what the phone last saw (${ago(server.t)}). New visits still save and send later.`:'Could not load your visits. Check your connection.')}
+ loaded=true;applyLocal();refresh()}
+function refresh(){drawQueue();
+ if(cur==='results')drawResults();else if(cur==='pick'){onFilter();if(picked)showPick(picked,true)}else if(cur==='map')drawMap();else if(cur==='stats')drawStats();
+ const dl=$('publist');if(dl)dl.innerHTML=allPubs().map(p=>`<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}
+function status(t){const s=$('status');s.hidden=!t;s.textContent=t||''}
+
+/* ---------- photos ---------- */
+const photoCache=new Map();
+async function getPhoto(url){if(photoCache.has(url))return photoCache.get(url);const p=getPass();if(!p)throw new Error('nopass');
+ const r=await send({action:'photo',url,pass:p});if(!r.ok)throw new Error(r.error||'error');const src='data:'+r.type+';base64,'+r.data;photoCache.set(url,src);return src}
+async function shrink(file){const url=URL.createObjectURL(file);
+ try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  const M=1280,s=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+ finally{URL.revokeObjectURL(url)}}
+const photoErr=e=>e.message==='nopass'?'Save a visit on this phone first, so it knows the passcode.':e.message==='passcode'?'The passcode on this phone was turned down.':navigator.onLine?'Couldn\'t load the photo. The Google Sheet script may need updating.':'Photos need signal to load.';
+
+/* ---------- the questionnaire ---------- */
+try{const s=LS.get('publog-draft',null);if(s&&s.d){draft=Object.assign(blank(),s.d);step=Math.min(Math.max(+s.s||0,0),5)}}catch(e){}
+const keep=()=>{if(!LS.set('publog-draft',{d:draft,s:step})&&draft.newPhoto)LS.set('publog-draft',{d:Object.assign({},draft,{newPhoto:null}),s:step})};
 const avg=a=>{const n=a.filter(v=>typeof v==='number');return n.length?n.reduce((x,y)=>x+y,0)/n.length:null};
+const num=x=>typeof x==='number'?x:null;
 const personScore=p=>avg(CATS.map(([k])=>p&&p[k]));
 function scores(v){const j=personScore(v.james),n=personScore(v.naomi),t=avg(JOINT.map(([k])=>v.joint&&v.joint[k])),g=avg(GOOSE.map(([k])=>v.goose&&v.goose[k]));return{j,n,t,g,overall:avg([j,n,t])}}
 const f1=x=>x==null?'–':x.toFixed(1);
-
 const NA='#d8d2cc';
 const BEHAVE=['Gabagool','Batratcat','Little gosling','Perfect canine companion'];const BCOL=['#f4a8a2','#f7c48f','#9ad9cf','#9fd69a'];
 const bv=b=>b.dataset.s!=null?b.dataset.s:b.dataset.v==='na'?'na':+b.dataset.v;
 const vcol=v=>v==='na'?NA:typeof v==='string'?BCOL[BEHAVE.indexOf(v)]:WCOL[v-1];
-function choiceRow(obj,key,label){const cur=obj[key];
- return `<div class="q"><h3>${esc(label)}</h3><p class="hint" style="margin:-4px 0 8px">Just for the record: this doesn't affect any score.</p><div class="opts" role="group" aria-label="${esc(label)}">${BEHAVE.map((w,i)=>`<button type="button" class="opt" data-k="${key}" data-s="${w}" aria-pressed="${cur===w}" style="${cur===w?'background:'+BCOL[i]:''}">${w}</button>`).join('')}</div></div>`}
-function rateRow(obj,key,label,dog){
- const cur=obj[key];
- const na=`<button type="button" class="opt" data-k="${key}" data-v="na" aria-pressed="${cur==='na'}" style="${cur==='na'?'background:'+NA:''}">Doesn't apply</button>`;
- const btns=dog?[1,2,3,4,5].map(i=>`<button type="button" class="opt paw" data-k="${key}" data-v="${i}" aria-pressed="${cur===i}" style="${cur===i?'background:'+WCOL[i-1]:''}" aria-label="${i} out of 5">${i}</button>`).join('')
-  :WORDS.map((w,i)=>`<button type="button" class="opt" data-k="${key}" data-v="${i+1}" aria-pressed="${cur===i+1}" style="${cur===i+1?'background:'+WCOL[i]:''}">${w}</button>`).join('');
- return `<div class="q"><h3>${esc(label)}</h3><div class="opts" role="group" aria-label="${esc(label)}">${btns}${na}</div></div>`;
-}
-function allPubs(){const m=new Map(PUBS.map(p=>[p[0].toLowerCase(),p]));
- for(const v of [...visits].sort((a,b)=>(a.savedAt||0)-(b.savedAt||0))){if(!v.pub)continue;const k=v.pub.toLowerCase(),o=m.get(k);m.set(k,[o?o[0]:v.pub,v.place||(o&&o[1])||'',v.google!=null?v.google:(o?o[2]:''),...(o?o.slice(3):[null,'?','?','?',null])])}
- return [...m.values()].sort((a,b)=>a[0].localeCompare(b[0]))}
+const scol=x=>x==null?NA:WCOL[Math.min(4,Math.max(0,Math.round(x)-1))];
+function choiceRow(obj,k,label){const cur=obj[k];
+ return `<div class="q"><h3>${esc(label)}</h3><p class="hint" style="margin:-4px 0 8px">Just for the record: this doesn't affect any score.</p><div class="opts" role="group" aria-label="${esc(label)}">${BEHAVE.map((w,i)=>`<button type="button" class="opt" data-k="${k}" data-s="${w}" aria-pressed="${cur===w}" style="${cur===w?'background:'+BCOL[i]:''}">${w}</button>`).join('')}</div></div>`}
+function rateRow(obj,k,label,dog){const cur=obj[k];
+ const na=`<button type="button" class="opt" data-k="${k}" data-v="na" aria-pressed="${cur==='na'}" style="${cur==='na'?'background:'+NA:''}">Doesn't apply</button>`;
+ const btns=dog?[1,2,3,4,5].map(i=>`<button type="button" class="opt paw" data-k="${k}" data-v="${i}" aria-pressed="${cur===i}" style="${cur===i?'background:'+WCOL[i-1]:''}" aria-label="${i} out of 5">${i}</button>`).join('')
+  :WORDS.map((w,i)=>`<button type="button" class="opt" data-k="${k}" data-v="${i+1}" aria-pressed="${cur===i+1}" style="${cur===i+1?'background:'+WCOL[i]:''}">${w}</button>`).join('');
+ return `<div class="q"><h3>${esc(label)}</h3><div class="opts" role="group" aria-label="${esc(label)}">${btns}${na}</div></div>`}
+let pubCache=null,pubKey='';
+function allPubs(){const sig=visits.length+':'+visits.map(v=>v.pub).join('|');if(pubCache&&pubKey===sig)return pubCache;
+ const m=new Map(PUBS.map(p=>[key(p[0]),p]));
+ for(const v of [...visits].sort((a,b)=>(a.savedAt||0)-(b.savedAt||0))){if(!v.pub)continue;const k=key(v.pub),o=m.get(k);m.set(k,[o?o[0]:v.pub.trim(),v.place||(o&&o[1])||'',v.google!=null?v.google:(o?o[2]:''),...(o?o.slice(3):[null,'?','?','?',null,null,null])])}
+ pubCache=[...m.values()].sort((a,b)=>a[0].localeCompare(b[0]));pubKey=sig;return pubCache}
+const pubInfo=name=>allPubs().find(p=>key(p[0])===key(name));
 const SAY=['Where are we going?','Your turn, James!','Over to you, Naomi.','Price check, you two.','My turn! Did I get snacks?','Save it before the next round!'];
 function say(t){const b=$('bubble');if(b)b.textContent=t}
 function hop(){const d=$('dog');if(!d)return;d.classList.remove('hop');void d.getBoundingClientRect();d.classList.add('hop');setTimeout(()=>d.classList.remove('hop'),1700)}
 function drawSteps(){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<step?'done':''} ${i===step?'on':''}">${s}</li>`).join('')}
 function target(){return [null,draft.james,draft.naomi,draft.joint,draft.goose][step]}
+function fmtDate(d){if(!d)return 'no date';const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+function photoBlock(){const has=draft.newPhoto||(draft.photo&&!draft.removePhoto);
+ return `<div class="q photoq"><h3>Photo (optional)</h3>
+  ${draft.newPhoto?`<img class="ph-img" src="${draft.newPhoto}" alt="Photo for this visit">`:has?`<div id="phPrev" class="ph-wait">Loading the saved photo…</div>`:''}
+  <div class="opts"><label class="btn ghost filebtn">${has?'Change photo':'Add a photo'}<input type="file" id="photoIn" accept="image/*" class="vh-input"></label>${has?'<button type="button" class="btn ghost" id="photoRm">Remove photo</button>':''}</div>
+  <p class="hint">Kept privately in your Google Drive (in a "Pub log photos" folder), not on GitHub.</p></div>`}
 function drawForm(){
- drawSteps();say(SAY[step]);let h='';
+ drawSteps();say(draft.editId?'Fixing a saved visit, are we?':SAY[step]);let h=draft.editId?`<p class="editing">Editing the ${esc(fmtDate(draft.date))} visit to ${esc(draft.pub||'this pub')}. Saving replaces it.</p>`:'';
  if(step===0){
-  h=`<h2>Which pub?</h2><p class="sub">Pick from the list, or type a new pub to add it.</p>
+  h+=`<h2>Which pub?</h2><p class="sub">Pick from the list, or type a new pub to add it.</p>
   <label class="f" for="pub">Pub name</label><input class="in" id="pub" list="publist" autocomplete="off" value="${esc(draft.pub)}">
   <datalist id="publist">${allPubs().map(p=>`<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}</datalist>
   <div class="row2"><div><label class="f" for="place">Location</label><input class="in" id="place" value="${esc(draft.place)}"></div>
@@ -344,35 +492,38 @@ function drawForm(){
   <p class="hint" id="found"></p>${getPass()?'':`<label class="f" for="pass">Passcode</label><input class="in" id="pass" type="password" autocomplete="current-password" style="max-width:260px"><p class="hint">Needed to save visits. Asked once on this phone.</p>`}`;
  }else if(step===1||step===2){
   const who=step===1?PEOPLE.james:PEOPLE.naomi,o=target();
-  h=`<div class="who"><span class="badge" style="background:${who.c}">${who.n[0]}</span><div><h2>${who.n}</h2><p class="sub">${esc(draft.pub||'This pub')}. Tap a rating, or Doesn't apply. Tap again to clear.</p></div></div>
+  h+=`<div class="who"><span class="badge" style="background:${who.c}">${who.n[0]}</span><div><h2>${who.n}</h2><p class="sub">${esc(draft.pub||'This pub')}. Tap a rating, or Doesn't apply. Tap again to clear.</p></div></div>
   ${CATS.map(([k,l])=>rateRow(o,k,l)).join('')}
   <label class="f" for="pnote">Notes (optional)</label><textarea class="in" id="pnote" placeholder="What made it popular or not for you?">${esc(o.note)}</textarea>`;
  }else if(step===3){
-  h=`<div class="who"><span class="badge" style="background:var(--claret2);font-size:17px">J+N</span><div><h2>Together</h2><p class="sub">One answer for both of you.</p></div></div>${JOINT.map(([k,l])=>rateRow(draft.joint,k,l)).join('')}`;
+  h+=`<div class="who"><span class="badge" style="background:var(--claret2);font-size:17px">J+N</span><div><h2>Together</h2><p class="sub">One answer for both of you.</p></div></div>${JOINT.map(([k,l])=>rateRow(draft.joint,k,l)).join('')}`;
  }else if(step===4){
-  h=`<div class="who"><span class="badge" style="--bc:#b0731f;background:none">${pic('goose')}</span><div><h2>Goose</h2><p class="sub">Goose's own questionnaire: three ratings out of 5, plus a behaviour report.</p></div></div>${GOOSE.map(([k,l])=>rateRow(draft.goose,k,l,true)).join('')}${choiceRow(draft.goose,'behaviour','How well behaved was I?')}`;
+  h+=`<div class="who"><span class="badge" style="--bc:#b0731f;background:none">${pic('goose')}</span><div><h2>Goose</h2><p class="sub">Goose's own questionnaire: three ratings out of 5, plus a behaviour report.</p></div></div>${GOOSE.map(([k,l])=>rateRow(draft.goose,k,l,true)).join('')}${choiceRow(draft.goose,'behaviour','How well behaved was I?')}`;
  }else{
   const s=scores(draft);
-  h=`<h2>Ready to save</h2><p class="sub">${esc(draft.pub)}${draft.place?' in '+esc(draft.place):''}, ${esc(fmtDate(draft.date))}</p>
+  h+=`<h2>${draft.editId?'Save your changes':'Ready to save'}</h2><p class="sub">${esc(draft.pub)}${draft.place&&!draft.pub.endsWith(', '+draft.place)?' in '+esc(draft.place):''}, ${esc(fmtDate(draft.date))}</p>
   <div class="sum"><div><b>${f1(s.overall)}</b><span>Overall score</span></div><div><b>${f1(s.j)}</b><span>James</span></div><div><b>${f1(s.n)}</b><span>Naomi</span></div><div><b>${f1(s.t)}</b><span>Together</span></div><div><b>${f1(s.g)}</b><span>Goose</span></div></div>
-  <p class="hint">Overall is the average of James, Naomi and Together. Goose's score is shown alongside.</p><p id="saveMsg"></p>`;
+  <p class="hint">Overall is the average of James, Naomi and Together. Goose's score is shown alongside.</p>${photoBlock()}<p id="saveMsg" class="hint">No signal? Save anyway: it waits on this phone and sends itself later.</p>`;
  }
- h+=`<div class="nav"><span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn ghost" id="back" ${step===0?'disabled':''}>Back</button><button type="button" class="btn ghost" id="reset">Start over</button></span>${step<5?`<button type="button" class="btn" id="next">Next</button>`:`<button type="button" class="btn" id="save">Save visit</button>`}</div>`;
+ h+=`<div class="nav"><span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn ghost" id="back" ${step===0?'disabled':''}>Back</button><button type="button" class="btn ghost" id="reset">${draft.editId?'Cancel editing':'Start over'}</button></span>${step<5?`<button type="button" class="btn" id="next">Next</button>`:`<button type="button" class="btn" id="save">${draft.editId?'Save changes':'Save visit'}</button>`}</div>`;
  $('form').innerHTML=h;
  if(step===0)lookup(false);
+ const pv=$('phPrev');if(pv)getPhoto(draft.photo).then(src=>{if($('phPrev'))$('phPrev').outerHTML=`<img class="ph-img" src="${src}" alt="Saved photo for this visit">`}).catch(e=>{if($('phPrev'))$('phPrev').textContent='There is a saved photo. '+photoErr(e)});
 }
-function fmtDate(d){if(!d)return 'no date';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
-function lookup(fill){const p=allPubs().find(x=>x[0].toLowerCase()===draft.pub.trim().toLowerCase());const f=$('found');if(!f)return;
- if(p){if(fill){draft.place=p[1];draft.google=String(p[2]);$('place').value=p[1];$('google').value=p[2];keep()}const vi=visitedInfo(p[0]);f.textContent=`Found ${p[0]}${p[1]?' in '+p[1]:''}${p[2]!==''&&p[2]!=null?', '+p[2]+' stars on Google':''}.`+(vi?` You've been ${vi.n} time${vi.n>1?'s':''} before${vi.avg!=null?' (average '+vi.avg.toFixed(1)+')':''}; this visit will be added to its average.`:'')}else f.textContent=draft.pub?'A new pub. Add its location and Google rating, and it joins the list once you save.':''}
-
+function lookup(fill){const p=allPubs().find(x=>key(x[0])===key(draft.pub));const f=$('found');if(!f)return;
+ if(p){if(fill){draft.place=p[1];draft.google=p[2]==null?'':String(p[2]);$('place').value=p[1];$('google').value=p[2]??'';keep()}const vi=visitedInfo(p[0]);
+  f.textContent=`Found ${p[0]}${p[1]&&!p[0].endsWith(', '+p[1])?' in '+p[1]:''}${p[2]!==''&&p[2]!=null?', '+p[2]+' stars on Google':''}.`+(vi&&!draft.editId?` You've been ${vi.n} time${vi.n>1?'s':''} before${vi.avg!=null?' (average '+vi.avg.toFixed(1)+')':''}; this visit will be added to its average.`:'')}
+ else f.textContent=draft.pub.trim()?'New pub: it will be added to the list when you save.':''}
 $('form').addEventListener('click',e=>{
  const o=e.target.closest('.opt');
- if(o){const t=target(),k=o.dataset.k,v=bv(o);t[k]=t[k]===v?undefined:v;keep();
+ if(o&&o.dataset.k){const t=target(),k=o.dataset.k,v=bv(o);t[k]=t[k]===v?undefined:v;keep();
   o.parentElement.querySelectorAll('.opt').forEach(b=>{const on=t[k]===bv(b);b.setAttribute('aria-pressed',on);b.style.background=on?vcol(bv(b)):''});return}
- if(e.target.id==='back'){step--;keep();drawForm();window.scrollTo(0,0)}
- if(e.target.id==='next'){const pi=$('pass');if(step===0&&pi){if(!pi.value.trim()){$('found').innerHTML='<span class="err">Enter the passcode to continue.</span>';pi.focus();return}setPass(pi.value.trim())}if(step===0&&!draft.pub.trim()){$('found').innerHTML='<span class="err">Add the pub name first.</span>';$('pub').focus();return}step++;keep();drawForm();window.scrollTo(0,0)}
- if(e.target.id==='save')save();
- if(e.target.id==='reset'){draft=blank();step=0;saving=false;keep();drawForm();window.scrollTo(0,0)}
+ const id=e.target.id;
+ if(id==='back'){step--;keep();drawForm();window.scrollTo(0,0)}
+ if(id==='next'){const pi=$('pass');if(step===0&&pi){if(!pi.value.trim()){$('found').innerHTML='<span class="err">Enter the passcode to continue.</span>';pi.focus();return}setPass(pi.value.trim())}if(step===0&&!draft.pub.trim()){$('found').innerHTML='<span class="err">Add the pub name first.</span>';$('pub').focus();return}step++;keep();drawForm();window.scrollTo(0,0)}
+ if(id==='save')save();
+ if(id==='photoRm'){draft.newPhoto=null;if(draft.photo)draft.removePhoto=true;keep();drawForm()}
+ if(id==='reset'){const wasEdit=draft.editId;draft=blank();step=0;saving=false;keep();drawForm();window.scrollTo(0,0);if(wasEdit)location.hash='results'}
 });
 $('form').addEventListener('input',e=>{const id=e.target.id;
  if(id==='pub'){draft.pub=e.target.value;lookup(true)}
@@ -380,112 +531,286 @@ $('form').addEventListener('input',e=>{const id=e.target.id;
  else if(id==='google')draft.google=e.target.value;
  else if(id==='date')draft.date=e.target.value;
  else if(id==='pnote')target().note=e.target.value;
- keep();});
-
-async function save(){
- const m=$('saveMsg');if(saving)return;
- if(!configured()){m.innerHTML='<span class="err">Setup needed: the page has no Apps Script URL yet.</span>';return}
-  saving=true;$('save').disabled=true;m.textContent='Saving…';
- const id='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ else return;
+ keep()});
+$('form').addEventListener('change',async e=>{if(e.target.id!=='photoIn'||!e.target.files[0])return;const m=$('saveMsg');if(m)m.textContent='Preparing photo…';
+ try{draft.newPhoto=await shrink(e.target.files[0]);draft.removePhoto=false;keep();drawForm()}catch(err){if(m)m.innerHTML='<span class="err">That photo couldn\'t be read. Try another.</span>'}});
+function save(){if(saving)return;
+ if(!configured()){$('saveMsg').innerHTML='<span class="err">Setup needed: the page has no Apps Script URL yet.</span>';return}
+ saving=true;
+ const id=draft.editId||('v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
  const g=parseFloat(String(draft.google).replace(',','.'));
  const clean=o=>{const r={};for(const k in o)if(o[k]!==undefined&&o[k]!=='')r[k]=o[k];return r};
- const doc={id,pub:draft.pub.trim(),place:draft.place.trim(),google:isNaN(g)?null:g,date:draft.date||null,james:clean(draft.james),naomi:clean(draft.naomi),joint:clean(draft.joint),goose:clean(draft.goose),savedAt:Date.now()};
- try{const r=await api({action:'add',pass:getPass(),visit:doc});
-  if(r.error==='passcode'){setPass('');saving=false;$('save').disabled=false;m.innerHTML='<span class="err">Wrong passcode. Nothing is lost: go Back to the first step, re-enter it there, then return here and save.</span>';return}
-  if(!r.ok)throw 0;
-  draft=blank();step=0;keep();saving=false;drawForm();await load();location.hash='results';say('Logged! Same again?');hop()}
- catch(err){saving=false;$('save').disabled=false;m.innerHTML='<span class="err">That didn\'t save. Check your connection and try again.</span>'}
-}
+ const doc={id,pub:draft.pub.trim(),place:draft.place.trim(),google:isNaN(g)?null:g,date:draft.date||null,james:clean(draft.james),naomi:clean(draft.naomi),joint:clean(draft.joint),goose:clean(draft.goose),savedAt:draft.savedAt||Date.now()};
+ if(draft.photo&&!draft.removePhoto)doc.photo=draft.photo;
+ const body={action:draft.editId?'save':'add',visit:doc};
+ if(draft.newPhoto)body.photo={type:'image/jpeg',data:draft.newPhoto.split(',')[1]};else if(draft.removePhoto&&draft.photo)body.removePhoto=true;
+ const wasEdit=!!draft.editId;
+ draft=blank();step=0;keep();saving=false;drawForm();
+ location.hash='results';enqueue(body);say(wasEdit?'Changes saved!':'Logged! Same again?');hop()}
+function startEdit(id){const v=visits.find(x=>x._id===id);if(!v)return;const c=o=>JSON.parse(JSON.stringify(o||{}));
+ draft=Object.assign(blank(),{pub:v.pub||'',place:v.place||'',google:v.google!=null?String(v.google):'',date:v.date||today(),james:Object.assign({note:''},c(v.james)),naomi:Object.assign({note:''},c(v.naomi)),joint:c(v.joint),goose:c(v.goose),editId:v.id,savedAt:v.savedAt||null,photo:v.photo||'',newPhoto:v._local||null});
+ step=0;keep();location.hash='new';drawForm();window.scrollTo(0,0)}
 
+/* ---------- scoreboard ---------- */
+const slug=s=>'pub-'+key(s).replace(/[^a-z0-9]+/g,'-');
 function bar(label,val,color,max){const p=val==null?0:val/max*100;return `<div class="bar"><span>${label}</span><div class="track"><div class="fill" style="width:${p}%;background:${color}"></div></div><em>${f1(val)}</em></div>`}
 const wtag=v=>v==='na'?`<span class="w" style="background:#d8d2cc">Doesn't apply</span>`:v?`<span class="w" style="background:${WCOL[v-1]}">${WORDS[v-1]}</span>`:'<span class="meta">–</span>';
 function visitBody(v){const id=esc(v._id);
  const notes=['james','naomi'].filter(p=>v[p]?.note).map(p=>`<p><b>${PEOPLE[p].n}:</b> ${esc(v[p].note)}</p>`).join('');
+ const hasPhoto=v._local||v.photo;
  return `<div class="scroll"><table><thead><tr><th>Question</th><th>James</th><th>Naomi</th></tr></thead><tbody>
   ${CATS.map(([k,l])=>`<tr><td>${l}</td><td>${wtag(v.james?.[k])}</td><td>${wtag(v.naomi?.[k])}</td></tr>`).join('')}
   ${JOINT.map(([k,l])=>`<tr><td>${l} (together)</td><td colspan="2">${wtag(v.joint?.[k])}</td></tr>`).join('')}
   ${GOOSE.map(([k,l])=>`<tr><td>Goose: ${l.toLowerCase()}</td><td colspan="2">${v.goose?.[k]==='na'?wtag('na'):v.goose?.[k]?esc(v.goose[k])+' / 5':'<span class="meta">–</span>'}</td></tr>`).join('')}
   <tr><td>Goose: how well behaved</td><td colspan="2">${BEHAVE.includes(v.goose?.behaviour)?`<span class="w" style="background:${BCOL[BEHAVE.indexOf(v.goose.behaviour)]}">${esc(v.goose.behaviour)}</span>`:'<span class="meta">–</span>'}</td></tr>
   </tbody></table></div>${notes?`<div class="notes">${notes}</div>`:''}
-  <div class="del">${confirmId===v._id?`<span>Delete this visit for good?</span><button type="button" class="danger" data-del="${id}">Delete</button><button type="button" data-cancel="1">Keep it</button>`:`<button type="button" data-ask="${id}">Delete visit</button>`}</div>`}
+  <div class="ph" id="ph-${id}"></div>
+  <div class="del">${hasPhoto?`<button type="button" data-photo="${id}">Show photo</button>`:''}<button type="button" data-edit="${id}">Edit visit</button>${confirmId===v._id?`<span>Delete this visit for good?</span><button type="button" class="danger" data-del="${id}">Delete</button><button type="button" data-cancel="1">Keep it</button>`:`<button type="button" data-ask="${id}">Delete visit</button>`}</div>`}
 function groupPubs(){const m=new Map();
- for(const v of visits){const k=(v.pub||'').trim().toLowerCase();if(!k)continue;if(!m.has(k))m.set(k,[]);m.get(k).push(v)}
+ for(const v of visits){const k=key(v.pub);if(!k)continue;if(!m.has(k))m.set(k,[]);m.get(k).push(v)}
  return [...m.values()].map(vs=>{vs.sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.savedAt||0)-(b.savedAt||0));
   const ss=vs.map(scores),pick=f=>avg(ss.map(f)),last=vs[vs.length-1];
   return{vs,ss,pub:last.pub,place:vs.map(v=>v.place).filter(Boolean).pop()||'',google:[...vs].reverse().find(v=>v.google!=null)?.google??null,
    s:{overall:pick(x=>x.overall),j:pick(x=>x.j),n:pick(x=>x.n),t:pick(x=>x.t),g:pick(x=>x.g)},last}})}
+const pairAvg=k=>v=>avg([num(v.james?.[k]),num(v.naomi?.[k])]);
+const WINS=[['Best food',pairAvg('food')],['Best drink',pairAvg('drink')],['Best service',pairAvg('service')],['Best atmosphere',pairAvg('atmosphere')],['Best garden',pairAvg('garden')],['Most popular for us',pairAvg('popular')],['Best value',v=>num(v.joint?.price)],['Best location',v=>num(v.joint?.location)],['Goose\'s favourite',v=>scores(v).g]];
 function drawResults(){
  const rows=groupPubs().sort((a,b)=>(b.s.overall??-1)-(a.s.overall??-1)||String(b.last.date).localeCompare(String(a.last.date)));
  const nv=visits.length;
  $('boardMeta').textContent=rows.length?`${rows.length} pub${rows.length>1?'s':''} · ${nv} visit${nv>1?'s':''}`:'';
- if(!rows.length){$('best').innerHTML='';$('list').innerHTML=`<div class="empty"><p>No visits logged yet.</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#new">Log your first pub</a></div>`;return}
- const bestOf=(fn)=>{let b=null;for(const r of rows){const x=avg(r.vs.map(fn));if(x!=null&&(!b||x>b.x))b={x,r}}return b};
- const num=x=>typeof x==='number'?x:null;
- const picks=[...CATS.slice(0,5).map(([k,l])=>[l,v=>avg([num(v.james?.[k]),num(v.naomi?.[k])])]),['Price',v=>num(v.joint?.price)],['Goose',v=>scores(v).g]];
- $('best').innerHTML=picks.map(([l,fn])=>{const b=bestOf(fn);return b?`<div><span>Best ${l.toLowerCase()}</span><b>${esc(b.r.pub)}</b><i>${f1(b.x)}</i></div>`:''}).join('');
- $('list').innerHTML=rows.map((r,i)=>{const s=r.s,multi=r.vs.length>1;
+ if(!rows.length){$('best').innerHTML='';$('list').innerHTML=loaded?`<div class="empty"><p>No visits logged yet.</p><a class="btn" href="#new">Log your first pub</a></div>`:'<div class="empty">Loading your visits…</div>';return}
+ const bestOf=fn=>{let b=null;for(const r of rows){const x=avg(r.vs.map(fn));if(x!=null&&(!b||x>b.x))b={x,r}}return b};
+ $('best').innerHTML=WINS.map(([l,fn])=>{const b=bestOf(fn);return b?`<button type="button" class="win" data-go="${slug(b.r.pub)}"><span>${esc(l)}</span><b>${esc(b.r.pub)}</b><i>${f1(b.x)}</i></button>`:''}).join('');
+ $('list').innerHTML=rows.map((r,i)=>{const s=r.s,multi=r.vs.length>1,pend=r.vs.some(v=>v._pending);
   const trend=multi?`<div class="trail">${r.vs.map((v,j)=>`<span>${esc(fmtDate(v.date))} <b>${f1(r.ss[j].overall)}</b></span>`).join('<i aria-hidden="true">→</i>')}</div>`:'';
-  const body=multi?r.vs.slice().reverse().map((v,j)=>`<details class="vv"><summary>${esc(fmtDate(v.date))} · ${f1(scores(v).overall)}</summary>${visitBody(v)}</details>`).join(''):visitBody(r.vs[0]);
-  return `<article class="visit r${i+1}" style="animation-delay:${Math.min(i,8)*40}ms"><div class="vh"><div class="rank">${i+1}</div><div><h3>${esc(r.pub)}</h3><div class="meta">${esc(r.place)}${r.place?' · ':''}${multi?r.vs.length+' visits':esc(fmtDate(r.last.date))}${r.google!=null?' · '+esc(r.google)+' ★ Google':''}</div></div><div class="big"><b>${f1(s.overall)}</b><span>${multi?'average of '+r.vs.length:'out of 5'}</span></div></div>
+  const body=multi?r.vs.slice().reverse().map(v=>`<details class="vv"><summary>${esc(fmtDate(v.date))} · ${f1(scores(v).overall)}${v._pending?' · waiting to send':''}</summary>${visitBody(v)}</details>`).join(''):visitBody(r.vs[0]);
+  return `<article class="visit r${i+1}" id="${slug(r.pub)}" style="animation-delay:${Math.min(i,8)*40}ms"><div class="vh"><div class="rank">${i+1}</div><div><h3>${esc(r.pub)}</h3><div class="meta">${r.place&&!r.pub.endsWith(', '+r.place)?esc(r.place)+' · ':''}${multi?r.vs.length+' visits':esc(fmtDate(r.last.date))}${r.google!=null?' · '+esc(r.google)+' ★ Google':''}${pend?' · <span class="pend">Waiting to send</span>':''}</div></div><div class="big"><b>${f1(s.overall)}</b><span>${multi?'average overall':'overall'}</span></div></div>
   ${trend}
   <div class="bars">${bar('James',s.j,PEOPLE.james.c,5)}${bar('Naomi',s.n,PEOPLE.naomi.c,5)}${bar('Together',s.t,'var(--claret2)',5)}${bar(pic('goose','av')+'Goose',s.g,'#b0731f',5)}</div>
-  <details><summary>${multi?'Each visit':'Compare answers'}</summary>${body}</details></article>`}).join('');
-}
-$('list').addEventListener('click',async e=>{const t=e.target;
+  <details><summary>${multi?'Each visit':'Compare answers'}</summary>${body}</details></article>`}).join('')}
+$('best').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const a=$(b.dataset.go);if(!a)return;a.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});a.classList.remove('flash');void a.offsetWidth;a.classList.add('flash')});
+$('list').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.ask){confirmId=t.dataset.ask;drawResults();openD(confirmId)}
  else if(t.dataset.cancel){const c=confirmId;confirmId=null;drawResults();openD(c)}
- else if(t.dataset.del){let p=getPass();if(!p){status('Save a visit on this device first, so it knows the passcode.');return}try{const r=await api({action:'delete',pass:p,id:t.dataset.del});if(r.error==='passcode'){setPass('');status('Wrong passcode saved on this device. Enter it again on your next save.');return}if(!r.ok)throw 0;confirmId=null;await load()}catch(err){status('That visit could not be deleted. Check your connection.')}}
+ else if(t.dataset.del){confirmId=null;enqueue({action:'delete',id:t.dataset.del})}
+ else if(t.dataset.edit)startEdit(t.dataset.edit);
+ else if(t.dataset.photo){const v=visits.find(x=>x._id===t.dataset.photo),box=$('ph-'+t.dataset.photo);if(!v||!box)return;
+  if(box.innerHTML){box.innerHTML='';t.textContent='Show photo';return}
+  t.textContent='Hide photo';const put=src=>{box.innerHTML=`<img class="ph-img" src="${src}" alt="Photo from ${esc(v.pub)} on ${esc(fmtDate(v.date))}">`};
+  if(v._local){put(v._local);return}box.innerHTML='<p class="meta">Loading photo…</p>';try{put(await getPhoto(v.photo))}catch(err){box.innerHTML=`<p class="meta">${esc(photoErr(err))}</p>`}}
 });
 function openD(id){let d=[...document.querySelectorAll('[data-ask],[data-del]')].find(x=>(x.dataset.ask||x.dataset.del)===id)?.closest('details');while(d){d.setAttribute('open','');d=d.parentElement?.closest('details')}}
-function status(t){const s=$('status');s.hidden=!t;s.textContent=t||''}
 
-function route(){const h=location.hash,r=h==='#results'?'results':h==='#pick'?'pick':'new';$('newView').hidden=r!=='new';$('resView').hidden=r!=='results';$('pickView').hidden=r!=='pick';
- [['tabNew','new'],['tabRes','results'],['tabPick','pick']].forEach(([id,k])=>{if(r===k)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current')});
- if(r==='results'){say('Here\'s the league table.');if(loaded)drawResults()}else if(r==='pick')say(picked?'How about '+picked[0]+'?':'Leave it to me!');else say(SAY[step])}
-let picked=null,rolling=false;
-function visitedInfo(name){const vs=visits.filter(v=>(v.pub||'').toLowerCase()===name.toLowerCase());if(!vs.length)return null;const sc=vs.map(v=>scores(v).overall).filter(x=>x!=null);return{n:vs.length,avg:sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null}}
+/* ---------- pick for us ---------- */
+let picked=null,pickedWalk=null,rolling=false;
+function visitedInfo(name){const vs=visits.filter(v=>key(v.pub)===key(name));if(!vs.length)return null;const sc=vs.map(v=>scores(v).overall).filter(x=>x!=null);return{n:vs.length,avg:sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null}}
+const dirURL=p=>p[8]!=null?`https://maps.apple.com/?daddr=${p[8]},${p[9]}&dirflg=d`:`https://maps.apple.com/?daddr=${encodeURIComponent(p[0]+(p[1]&&!p[0].endsWith(', '+p[1])?', '+p[1]:''))}&dirflg=d`;
+function toggleStar(name,quiet){enqueue({action:'star',pub:name,on:!stars.has(key(name))},quiet)}
 const DRIVES=[['any','Any'],['5','<5 min'],['10','<10 min'],['15','<15 min'],['20','<20 min'],['25','<25 min'],['30','<30 min'],['35','<35 min']];
 const AREAS=[['any','Anywhere'],['village','Village or countryside'],['town','Town']];
-$('fDrive').innerHTML=DRIVES.map(([v,l])=>`<label><input type="radio" name="fDrive" value="${v}"${v==='any'?' checked':''}><span>${l}</span></label>`).join('');
-$('fArea').innerHTML=AREAS.map(([v,l])=>`<label><input type="radio" name="fArea" value="${v}"${v==='any'?' checked':''}><span>${l}</span></label>`).join('');
-const fEls=['pickNew','fGarden','fFood'];
-try{const f=JSON.parse(localStorage.getItem('publog-filters')||'null');if(f){fEls.forEach(id=>{if(id in f)$(id).checked=f[id]});for(const n of ['fDrive','fArea']){const r=document.querySelector(`input[name=${n}][value="${f[n]}"]`);if(r)r.checked=true}}}catch(e){}
-function filt(){return{drive:document.querySelector('input[name=fDrive]:checked').value,area:document.querySelector('input[name=fArea]:checked').value,isNew:$('pickNew').checked,garden:$('fGarden').checked,food:$('fFood').checked}}
-function pool(){const f=filt();let ps=allPubs();
- if(f.isNew){const seen=new Set(visits.map(v=>(v.pub||'').toLowerCase()));ps=ps.filter(p=>!seen.has(p[0].toLowerCase()))}
- if(f.drive!=='any')ps=ps.filter(p=>p[3]!=null&&p[3]<=+f.drive);
- if(f.area!=='any')ps=ps.filter(p=>p[7]===f.area);
- if(f.garden)ps=ps.filter(p=>p[5]==='y');if(f.food)ps=ps.filter(p=>p[6]==='y');
- return ps}
-function onFilter(){const f=filt();try{localStorage.setItem('publog-filters',JSON.stringify({pickNew:f.isNew,fGarden:f.garden,fFood:f.food,fDrive:f.drive,fArea:f.area}))}catch(e){}
- const n=pool().length;$('fCount').textContent=n?`${n} pub${n>1?'s':''} match`:'No pubs match these filters. Try loosening one.';$('roll').disabled=!n||rolling}
-document.querySelector('.filters').addEventListener('change',onFilter);
+const radios=(name,list,def)=>list.map(([v,l])=>`<label><input type="radio" name="${name}" value="${v}"${v===def?' checked':''}><span>${l}</span></label>`).join('');
+$('fDrive').innerHTML=radios('fDrive',DRIVES,'any');$('fArea').innerHTML=radios('fArea',AREAS,'any');
+const fEls=['pickNew','fGarden','fFood','fStar','fWeather'];
+(()=>{const f=LS.get('publog-filters',null);if(!f)return;fEls.forEach(id=>{if(id in f)$(id).checked=f[id]});for(const n of ['fDrive','fArea','fMode']){const r=document.querySelector(`input[name=${n}][value="${f[n]}"]`);if(r)r.checked=true}})();
+const rv=n=>document.querySelector(`input[name=${n}]:checked`).value;
+function filt(){return{drive:rv('fDrive'),area:rv('fArea'),mode:rv('fMode'),isNew:$('pickNew').checked,garden:$('fGarden').checked,food:$('fFood').checked,star:$('fStar').checked,weather:$('fWeather').checked}}
+function pubOk(p,f,seen){if(f.isNew&&seen.has(key(p[0])))return false;if(f.drive!=='any'&&!(p[3]!=null&&p[3]<=+f.drive))return false;if(f.area!=='any'&&p[7]!==f.area)return false;
+ if(f.garden&&p[5]!=='y')return false;if(f.food&&p[6]!=='y')return false;if(f.star&&!stars.has(key(p[0])))return false;return true}
+function pool(){const f=filt(),seen=new Set(visits.map(v=>key(v.pub)));return allPubs().filter(p=>pubOk(p,f,seen))}
+// pub walks: 2 or 3 pubs, each leg at most about 25 minutes on foot
+function miles(a,b){const r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 7917.6*Math.asin(Math.sqrt(h))}
+const walkMin=(a,b)=>Math.max(1,Math.round(miles([a[8],a[9]],[b[8],b[9]])*1.25/3*60));
+let WALKS=null,walkSig='';
+function walks(){const ps=allPubs().filter(p=>p[8]!=null),sig=ps.length+'';if(WALKS&&walkSig===sig)return WALKS;
+ const n=ps.length,M=ps.map(a=>ps.map(b=>a===b?0:walkMin(a,b))),MAX=25,out=[],done=new Set();
+ const add=idx=>{const k=[...idx].sort((a,b)=>a-b).join(',');if(done.has(k))return;done.add(k);
+  const orders=idx.length===2?[idx]:[[idx[0],idx[1],idx[2]],[idx[1],idx[0],idx[2]],[idx[0],idx[2],idx[1]]];let best=null;
+  for(const o of orders){let t=0,ok=true;for(let q=0;q<o.length-1;q++){const m=M[o[q]][o[q+1]];if(m>MAX){ok=false;break}t+=m}if(ok&&(!best||t<best.t))best={o,t}}
+  if(!best)return;let p=best.o.map(i=>ps[i]);if((p[p.length-1][3]??99)<(p[0][3]??99))p.reverse();out.push({p,mins:best.t,legs:p.slice(1).map((x,q)=>walkMin(p[q],x))})};
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(M[i][j]<=MAX){add([i,j]);for(let k=0;k<n;k++)if(k!==i&&k!==j&&(M[j][k]<=MAX||M[i][k]<=MAX))add([i,j,k])}
+ WALKS=out;walkSig=sig;return out}
+function walkPool(){const f=filt(),seen=new Set(visits.map(v=>key(v.pub)));
+ return walks().filter(w=>{const s=w.p[0];if(f.drive!=='any'&&!(s[3]!=null&&s[3]<=+f.drive))return false;if(f.area!=='any'&&!w.p.every(p=>p[7]===f.area))return false;
+  if(f.isNew&&w.p.some(p=>seen.has(key(p[0]))))return false;if(f.garden&&!w.p.some(p=>p[5]==='y'))return false;if(f.food&&!w.p.some(p=>p[6]==='y'))return false;
+  if(f.star&&!w.p.some(p=>stars.has(key(p[0]))))return false;return true})}
+function onFilter(){const f=filt();LS.set('publog-filters',{pickNew:f.isNew,fGarden:f.garden,fFood:f.food,fStar:f.star,fWeather:f.weather,fDrive:f.drive,fArea:f.area,fMode:f.mode});
+ const walk=f.mode==='walk',n=walk?walkPool().length:pool().length,u=walk?'walk':'pub';
+ $('fCount').textContent=n?`${n} ${u}${n>1?'s':''} match`:`No ${u}s match these filters. Try loosening one.`;$('roll').disabled=!n||rolling;
+ if(!rolling&&!(walk?pickedWalk:picked))$('roll').textContent=walk?'Plan a walk':'Pick a pub';
+ $('gardenLbl').textContent=walk?'Garden at one of the pubs':'Has a garden';$('foodLbl').textContent=walk?'Food at one of the pubs':'Serves food';$('starLbl').textContent=walk?'Includes one from our list':'On our want-to-try list';
+ drawWx()}
+const pickCard=$('pickView').querySelector('.pick');
+pickCard.addEventListener('change',e=>{if(e.target.name==='fMode'){picked=null;pickedWalk=null;resetSlot()}onFilter()});
+function resetSlot(){$('pickName').textContent='Ready when you are';$('pickMeta').textContent=rv('fMode')==='walk'?'Press the button to plan a pub walk':'Press the button to pick a pub';$('slot').querySelector('.tags')?.remove();['pickLog','pickDir','pickStar','pickMap'].forEach(i=>$(i).hidden=true)}
+function tagsInto(list){const slot=$('slot');slot.querySelector('.tags')?.remove();const w=document.createElement('div');w.className='tags';for(const [txt,c] of list){const sp=document.createElement('span');sp.textContent=txt;if(c)sp.className=c;w.appendChild(sp)}slot.appendChild(w)}
 function showPick(p,final){$('pickName').textContent=p[0];const bits=[];if(p[1]&&!p[0].endsWith(', '+p[1]))bits.push(p[1]);if(p[2]!==''&&p[2]!=null)bits.push(p[2]+' ★ Google');$('pickMeta').textContent=bits.join(' · ');
- const slot=$('slot');slot.querySelector('.tags')?.remove();if(!final)return;
+ $('slot').querySelector('.tags')?.remove();if(!final)return;
  const vi=visitedInfo(p[0]),t=[];
  if(p[3]!=null)t.push(['About '+p[3]+' min from Stubbs Close']);
  if(p[7])t.push([p[7]==='town'?'Town':'Village or countryside']);
  if(p[4]==='y')t.push(['Dog friendly']);
  if(p[5]==='y')t.push(['Garden']);
  if(p[6]==='y')t.push(['Food']);else if(p[6]==='n')t.push(['No food','dim']);
+ if(stars.has(key(p[0])))t.push(['★ On your list']);
  t.push([vi?('Been '+vi.n+(vi.n>1?' times':' time')+(vi.avg!=null?' · scored '+vi.avg.toFixed(1):'')):'Not been yet']);
- const w=document.createElement('div');w.className='tags';for(const [txt,c] of t){const sp=document.createElement('span');sp.textContent=txt;if(c)sp.className=c;w.appendChild(sp)}slot.appendChild(w)}
-function roll(){if(rolling)return;const ps=pool();
- if(!ps.length){onFilter();return}
- let choice=ps[Math.floor(Math.random()*ps.length)];if(ps.length>1&&picked)for(let i=0;i<6&&choice[0]===picked[0];i++)choice=ps[Math.floor(Math.random()*ps.length)];
- const slot=$('slot'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;rolling=true;$('roll').disabled=true;$('pickLog').hidden=true;say('Hmm, let me sniff one out…');
- const finish=()=>{slot.classList.remove('spin');showPick(choice,true);slot.classList.remove('land');void slot.offsetWidth;slot.classList.add('land');picked=choice;rolling=false;$('roll').disabled=false;$('roll').textContent='Reroll';$('pickLog').hidden=false;say('How about '+choice[0]+'?');hop()};
- if(reduce){finish();return}slot.classList.add('spin');let n=0;const steps=14;const tick=()=>{n++;if(n>=steps){finish();return}showPick(ps[Math.floor(Math.random()*ps.length)],false);setTimeout(tick,50+n*12)};tick()}
-onFilter();
+ tagsInto(t);
+ $('pickLog').hidden=false;$('pickLog').textContent='Log a visit here';$('pickDir').hidden=false;$('pickDir').href=dirURL(p);$('pickDir').textContent='Directions';
+ const st=stars.has(key(p[0]));$('pickStar').hidden=false;$('pickStar').textContent=st?'★ On your list':'☆ Want to try';$('pickStar').setAttribute('aria-pressed',st);$('pickMap').hidden=p[8]==null}
+function walkTitle(w){const pl=[...new Set(w.p.map(p=>p[1]))];return `${w.p.length}-pub walk${pl.length===1?' in '+pl[0]:' from '+pl[0]+' to '+pl[pl.length-1]}`}
+function showWalk(w,final){$('pickName').textContent=final?walkTitle(w):w.p.map(p=>p[0]).join(' → ');
+ $('pickMeta').textContent=final?w.p.map((p,i)=>(i?`(${w.legs[i-1]} min walk) → `:'')+p[0]).join(' '):'';$('slot').querySelector('.tags')?.remove();if(!final)return;
+ const seen=new Set(visits.map(v=>key(v.pub))),fresh=w.p.filter(p=>!seen.has(key(p[0]))).length,gard=w.p.filter(p=>p[5]==='y').length,t=[];
+ t.push([`About ${w.mins} min walking in total`]);if(w.p[0][3]!=null)t.push([`Start is about ${w.p[0][3]} min from Stubbs Close`]);
+ if(gard)t.push([`Gardens at ${gard} of ${w.p.length}`]);t.push([fresh===w.p.length?'All new to you':fresh?`${fresh} new to you`:'Been to them all']);
+ tagsInto(t);$('pickLog').hidden=true;$('pickStar').hidden=true;$('pickDir').hidden=false;$('pickDir').href=dirURL(w.p[0]);$('pickDir').textContent='Directions to the first pub';$('pickMap').hidden=false}
+function weighted(list,wf){const w=list.map(wf),s=w.reduce((a,b)=>a+b,0);let r=Math.random()*s;for(let i=0;i<list.length;i++){r-=w[i];if(r<0)return list[i]}return list[list.length-1]}
+function roll(){if(rolling)return;const f=filt(),walk=f.mode==='walk',ps=walk?walkPool():pool();if(!ps.length){onFilter();return}
+ const nice=f.weather&&wx&&wx.nice,wf=walk?(()=>1):(p=>nice&&p[5]==='y'?3:1),last=walk?pickedWalk:picked;
+ let choice=weighted(ps,wf);if(ps.length>1&&last)for(let i=0;i<6&&choice===last;i++)choice=weighted(ps,wf);
+ const slot=$('slot'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;rolling=true;$('roll').disabled=true;['pickLog','pickDir','pickStar','pickMap'].forEach(i=>$(i).hidden=true);say(walk?'Sniffing out a route…':'Hmm, let me sniff one out…');
+ const show=walk?showWalk:showPick;
+ const finish=()=>{slot.classList.remove('spin');if(walk){pickedWalk=choice;picked=null}else{picked=choice;pickedWalk=null}show(choice,true);slot.classList.remove('land');void slot.offsetWidth;slot.classList.add('land');rolling=false;$('roll').disabled=false;$('roll').textContent='Reroll';say(walk?'Walkies! Pubs at the end of it.':'How about '+choice[0]+'?');hop()};
+ if(reduce){finish();return}slot.classList.add('spin');let n=0;const tick=()=>{n++;if(n>=14){finish();return}show(ps[Math.floor(Math.random()*ps.length)],false);setTimeout(tick,50+n*12)};tick()}
 $('roll').addEventListener('click',roll);
-$('pickLog').addEventListener('click',()=>{if(!picked)return;draft=blank();draft.pub=picked[0];draft.place=picked[1]||'';draft.google=picked[2]!=null?String(picked[2]):'';step=0;keep();drawForm();location.hash='new'});
+$('pickLog').addEventListener('click',()=>{if(!picked)return;logAt(picked)});
+function logAt(p){draft=blank();draft.pub=p[0];draft.place=p[1]||'';draft.google=p[2]!=null?String(p[2]):'';step=0;keep();drawForm();location.hash='new'}
+$('pickStar').addEventListener('click',()=>{if(!picked)return;toggleStar(picked[0])});
+$('pickMap').addEventListener('click',()=>{mapFocus=pickedWalk?{walk:pickedWalk}:picked?{pub:picked}:null;location.hash='map'});
+// weather
+let wx=null,wxT=0;
+const WXD=c=>c===0?'clear skies':c===1?'mostly clear':c===2?'partly cloudy':c===3?'overcast':c<50?'foggy':c<60?'drizzly':c<70?'raining':c<80?'snowing':c<83?'showery':c<90?'snow showers':'thundery';
+async function getWeather(){if(wx&&Date.now()-wxT<30*60000){drawWx();return}
+ try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=51.928&longitude=-0.763&current=temperature_2m,precipitation,weather_code&timezone=Europe%2FLondon');const j=await r.json(),c=j.current;
+  const wet=c.precipitation>0||c.weather_code>=51;wx={t:Math.round(c.temperature_2m),wet,nice:!wet&&c.weather_code<=3&&c.temperature_2m>=15,desc:WXD(c.weather_code)};wxT=Date.now()}catch(e){wx=null}drawWx()}
+function drawWx(){const el=$('wx');if(!el)return;if(!wx){el.hidden=true;return}el.hidden=false;const on=$('fWeather').checked,walk=rv('fMode')==='walk';
+ el.textContent=`Stewkley right now: ${wx.t}°C and ${wx.desc}. `+(walk?(wx.wet?'Maybe bring a coat for the walk.':'Decent walking weather.'):wx.nice?(on?'Nice out, so pubs with gardens are three times as likely to come up.':'Nice out, but the weather isn\'t steering picks.'):(on?'Not garden weather, so no pubs get a boost today.':''))}
+
+/* ---------- map ---------- */
+let map=null,mLayer=null,wLayer=null,mapFocus=null,leafletP=null;const markers=new Map();
+function needLeaflet(){if(window.L)return Promise.resolve();if(leafletP)return leafletP;
+ leafletP=new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';document.head.appendChild(l);
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';s.onload=res;s.onerror=()=>{leafletP=null;s.remove();rej()};document.head.appendChild(s)});return leafletP}
+$('mFilter').innerHTML=radios('mFilter',[['all','All'],['been','Been'],['new','Not been'],['star','Want to try']],'all');
+$('mFilter').addEventListener('change',drawMap);
+function popupHTML(p){const g=groupPubs().find(x=>key(x.pub)===key(p[0])),st=stars.has(key(p[0]));
+ return `<div class="pop"><b>${esc(p[0])}</b><div class="meta">${p[1]&&!p[0].endsWith(', '+p[1])?esc(p[1])+' · ':''}${p[3]!=null?'About '+p[3]+' min from Stubbs Close':''}</div>
+  <div>${g?`Been ${g.vs.length} time${g.vs.length>1?'s':''} · scored <b>${f1(g.s.overall)}</b>`:'Not been yet'}${p[2]?` · ${esc(p[2])} ★ Google`:''}</div>
+  <div class="pacts"><a class="pbtn" href="${dirURL(p)}" target="_blank" rel="noopener">Directions</a><button type="button" class="pbtn" data-star="${esc(p[0])}" aria-pressed="${st}">${st?'★ On your list':'☆ Want to try'}</button><button type="button" class="pbtn" data-logpub="${esc(p[0])}">Log a visit</button></div></div>`}
+async function drawMap(){
+ try{await needLeaflet()}catch(e){$('map').innerHTML='<div class="empty">The map needs signal to load. Everything else works offline.</div>';return}
+ if(cur!=='map')return;
+ if(!map){$('map').innerHTML='';map=L.map('map',{scrollWheelZoom:false}).setView([51.925,-0.76],11);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+  mLayer=L.layerGroup().addTo(map);wLayer=L.layerGroup().addTo(map);
+  map.on('popupopen',e=>{const el=e.popup.getElement();if(el._wired)return;el._wired=true;el.addEventListener('click',ev=>{const b=ev.target.closest('[data-star],[data-logpub]');if(!b)return;
+   if(b.dataset.logpub){const p=pubInfo(b.dataset.logpub);if(p)logAt(p);return}
+   const name=b.dataset.star;toggleStar(name,true);const on=stars.has(key(name));b.textContent=on?'★ On your list':'☆ Want to try';b.setAttribute('aria-pressed',on);setTimeout(drawMap,0)})})}
+ setTimeout(()=>map.invalidateSize(),0);
+ const G=new Map(groupPubs().map(g=>[key(g.pub),g])),f=rv('mFilter');let n=0;
+ for(const p of allPubs()){if(p[8]==null)continue;const k=key(p[0]),g=G.get(k),st=stars.has(k);let m=markers.get(k);
+  const show=!(f==='been'&&!g||f==='new'&&g||f==='star'&&!st);
+  const style={radius:g?10:7,color:st?'#d9a441':'#2b1d1f',weight:st?4:1.5,fillColor:g?scol(g.s.overall):'#a39a95',fillOpacity:g?1:.8};
+  if(!m){m=L.circleMarker([p[8],p[9]],style).bindPopup(()=>popupHTML(pubInfo(p[0])||p),{maxWidth:270});markers.set(k,m)}else{m.setStyle(style);m.setRadius(style.radius)}
+  if(show){n++;if(!mLayer.hasLayer(m))m.addTo(mLayer);if(g)m.bringToFront()}else if(mLayer.hasLayer(m))mLayer.removeLayer(m)}
+ $('mapMeta').textContent=`${n} pub${n===1?'':'s'}`;
+ wLayer.clearLayers();const note=$('mapNote');note.innerHTML='';
+ if(mapFocus?.walk){const w=mapFocus.walk,ll=w.p.map(p=>[p[8],p[9]]);L.polyline(ll,{color:'#7a2234',weight:4,dashArray:'2 9',lineCap:'round'}).addTo(wLayer);
+  w.p.forEach((p,i)=>L.marker(ll[i],{icon:L.divIcon({className:'wnum',html:String(i+1),iconSize:[26,26]}),keyboard:false,interactive:false}).addTo(wLayer));
+  map.fitBounds(L.latLngBounds(ll).pad(.6),{maxZoom:16});note.innerHTML=`<span>Showing the walk: ${w.p.map(p=>esc(p[0])).join(' → ')} (about ${w.mins} min on foot)</span> <button type="button" class="btn ghost" id="clearWalk">Clear</button>`;mapFocus={walk:w,shown:true}}
+ else if(mapFocus?.pub){const m=markers.get(key(mapFocus.pub[0]));if(m){map.setView(m.getLatLng(),14);if(!mLayer.hasLayer(m))m.addTo(mLayer);m.openPopup()}mapFocus=null}}
+$('mapNote').addEventListener('click',e=>{if(e.target.id==='clearWalk'){mapFocus=null;drawMap()}});
+
+/* ---------- stats ---------- */
+let statYear=null;
+function wrapped(){const years=[...new Set(visits.map(v=>String(v.date).slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort();const now=String(new Date().getFullYear());
+ if(!years.includes(now))years.push(now);if(!statYear||!years.includes(statYear))statYear=years.filter(y=>visits.some(v=>String(v.date).startsWith(y))).pop()||now;
+ const y=statYear,vs=visits.filter(v=>String(v.date).startsWith(y));
+ const pick=years.length>1?`<div class="seg ychips">${years.map(x=>`<label><input type="radio" name="statYear" value="${x}"${x===y?' checked':''}><span>${x}</span></label>`).join('')}</div>`:'';
+ if(!vs.length)return `<section class="wrapped"><h2>Pub Wrapped <span>${y}</span></h2>${pick}<p>No visits logged in ${y} yet.</p></section>`;
+ const byPub=new Map();for(const v of vs){const k=key(v.pub);if(!byPub.has(k))byPub.set(k,[]);byPub.get(k).push(v)}
+ const before=new Set(visits.filter(v=>String(v.date)<y+'-01-01').map(v=>key(v.pub))),fresh=[...byPub.keys()].filter(k=>!before.has(k)).length;
+ const rank=[...byPub.values()].map(a=>({name:a[a.length-1].pub,n:a.length,s:avg(a.map(v=>scores(v).overall)),gar:avg(a.map(pairAvg('garden')))}));
+ const top=rank.filter(r=>r.s!=null).sort((a,b)=>b.s-a.s)[0],most=rank.slice().sort((a,b)=>b.n-a.n)[0],gar=rank.filter(r=>r.gar!=null).sort((a,b)=>b.gar-a.gar)[0];
+ const months={};vs.forEach(v=>{const m=String(v.date).slice(5,7);months[m]=(months[m]||0)+1});const bm=Object.entries(months).sort((a,b)=>b[1]-a[1])[0];
+ const mName=m=>new Date(2000,+m-1,1).toLocaleDateString('en-GB',{month:'long'});
+ const mins=vs.reduce((a,v)=>a+((pubInfo(v.pub)||[])[3]||0)*2,0);
+ const beh={};vs.forEach(v=>{const b=v.goose?.behaviour;if(b)beh[b]=(beh[b]||0)+1});const be=Object.entries(beh).sort((a,b)=>b[1]-a[1]),nb=be.reduce((t,x)=>t+x[1],0),gb=be[0]&&(!be[1]||be[1][1]<be[0][1])?be[0]:null;
+ const li=(l,v)=>v?`<li><span>${l}</span><b>${v}</b></li>`:'';
+ return `<section class="wrapped"><h2>Pub Wrapped <span>${y}</span></h2>${pick}
+  <div class="wgrid"><div><b>${vs.length}</b><span>visit${vs.length>1?'s':''}</span></div><div><b>${byPub.size}</b><span>pub${byPub.size>1?'s':''}</span></div><div><b>${fresh}</b><span>new to you</span></div><div><b>${mins>=60?(mins/60).toFixed(1).replace('.0',''):mins}</b><span>${mins>=60?'hours':'minutes'} in the car (roughly)</span></div></div>
+  <ul class="wlist">${li('Top pub',top?`${esc(top.name)} · ${f1(top.s)}`:'')}${li('Most visited',most&&most.n>1?`${esc(most.name)} · ${most.n} times`:'')}${li('Best garden',gar?`${esc(gar.name)} · ${f1(gar.gar)}`:'')}${li('Busiest month',bm?`${mName(bm[0])} · ${bm[1]} visit${bm[1]>1?'s':''}`:'')}${li('Goose was mostly',gb?`${esc(gb[0])} (${gb[1]} of ${nb})`:nb?'A bit of everything':'')}</ul></section>`}
+function versus(){const ps=visits.map(v=>({v,j:personScore(v.james),n:personScore(v.naomi)})),both=ps.filter(x=>x.j!=null&&x.n!=null);
+ if(!both.length)return '';
+ const J=avg(both.map(x=>x.j)),N=avg(both.map(x=>x.n)),d=Math.abs(J-N);
+ const verdict=d<.05?'You score almost exactly the same. Suspicious.':`${J<N?'James':'Naomi'} is the harder critic, by ${d.toFixed(1)} a visit on average.`;
+ const rows=CATS.map(([k,l])=>{const a=avg(visits.map(v=>num(v.james?.[k]))),b=avg(visits.map(v=>num(v.naomi?.[k])));if(a==null&&b==null)return '';
+  return `<div class="vrow"><span>${l}</span><div class="vb"><div class="track"><div class="fill" style="width:${(a||0)/5*100}%;background:${PEOPLE.james.c}"></div></div><div class="track"><div class="fill" style="width:${(b||0)/5*100}%;background:${PEOPLE.naomi.c}"></div></div></div><em>${f1(a)}<br>${f1(b)}</em></div>`}).join('');
+ const dis=both.map(x=>({...x,d:Math.abs(x.j-x.n)})).filter(x=>x.d>=.3).sort((a,b)=>b.d-a.d).slice(0,3);
+ const agree=both.map(x=>({...x,d:Math.abs(x.j-x.n)})).sort((a,b)=>a.d-b.d||(b.j+b.n)-(a.j+a.n))[0];
+ const g=groupPubs(),fav=f=>g.filter(r=>r.s[f]!=null).sort((a,b)=>b.s[f]-a.s[f])[0];const fj=fav('j'),fn=fav('n');
+ return `<section class="scard"><h2>James vs Naomi</h2><div class="vs"><div style="--c:${PEOPLE.james.c}"><b>${f1(J)}</b><span>James's average</span></div><div style="--c:${PEOPLE.naomi.c}"><b>${f1(N)}</b><span>Naomi's average</span></div></div>
+  <p class="verdict">${verdict}</p><div class="vkey"><span style="--c:${PEOPLE.james.c}">James</span><span style="--c:${PEOPLE.naomi.c}">Naomi</span></div>${rows}
+  <ul class="wlist">${fj?`<li><span>James's favourite</span><b>${esc(fj.pub)} · ${f1(fj.s.j)}</b></li>`:''}${fn?`<li><span>Naomi's favourite</span><b>${esc(fn.pub)} · ${f1(fn.s.n)}</b></li>`:''}${agree&&both.length>1?`<li><span>Most in agreement</span><b>${esc(agree.v.pub)} · ${f1(agree.j)} and ${f1(agree.n)}</b></li>`:''}</ul>
+  ${dis.length?`<h3>Biggest disagreements</h3><ul class="wlist">${dis.map(x=>`<li><span>${esc(x.v.pub)}, ${esc(fmtDate(x.v.date))}</span><b>James ${f1(x.j)} · Naomi ${f1(x.n)}</b></li>`).join('')}</ul>`:''}</section>`}
+function streaks(list){let best=0,run=0;for(const b of list){run=b==='Perfect canine companion'?run+1:0;best=Math.max(best,run)}return{best,now:run}}
+function gooseRec(){const vs=visits.filter(v=>v.goose?.behaviour).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.savedAt||0)-(b.savedAt||0));
+ const g=groupPubs().filter(r=>r.s.g!=null).sort((a,b)=>b.s.g-a.s.g)[0],gavg=avg(visits.map(v=>scores(v).g));
+ const cnt=BEHAVE.map(b=>vs.filter(v=>v.goose.behaviour===b).length),mx=Math.max(1,...cnt),s=streaks(vs.map(v=>v.goose.behaviour));
+ return `<section class="scard goosecard"><div class="who"><span class="badge" style="--bc:#b0731f;background:none">${pic('goose')}</span><div><h2>Goose's record</h2><p class="sub">${vs.length?`Behaviour reported on ${vs.length} visit${vs.length>1?'s':''}.`:'No behaviour reports yet.'}</p></div></div>
+  ${vs.length?BEHAVE.map((b,i)=>`<div class="bar gb"><span>${b}</span><div class="track"><div class="fill" style="width:${cnt[i]/mx*100}%;background:${BCOL[i]}"></div></div><em>${cnt[i]}</em></div>`).join(''):''}
+  ${vs.length?`<div class="dots" aria-label="Most recent behaviour reports, oldest first">${vs.slice(-14).map(v=>`<span title="${esc(v.pub)}, ${esc(fmtDate(v.date))}: ${esc(v.goose.behaviour)}" style="background:${BCOL[BEHAVE.indexOf(v.goose.behaviour)]}"></span>`).join('')}</div><p class="meta">Most recent ${Math.min(14,vs.length)}, oldest first. Hover or long-press a dot for the pub.</p>`:''}
+  <ul class="wlist">${li2('Gabagool count',cnt[0]?`${cnt[0]}`:'0, what a good girl')}${li2('Perfect canine companion streak',vs.length?`${s.now} now · best ${s.best}`:'')}${li2('Her favourite pub',g?`${esc(g.pub)} · ${f1(g.s.g)} / 5`:'')}${li2('Her average rating of pubs',gavg!=null?`${f1(gavg)} / 5`:'')}</ul></section>`}
+const li2=(l,v)=>v?`<li><span>${l}</span><b>${v}</b></li>`:'';
+function badgeList(){const g=groupPubs(),pubs=g.length,info=r=>pubInfo(r.pub)||[];
+ const near=PUBS.filter(p=>p[3]!=null&&p[3]<=10),seen=new Set(g.map(r=>key(r.pub)));
+ const vil=g.filter(r=>info(r)[7]==='village').length,town=g.filter(r=>info(r)[7]==='town').length;
+ const gardenP=g.filter(r=>r.vs.some(v=>num(v.james?.garden)>=4&&num(v.naomi?.garden)>=4)).length;
+ const far=g.some(r=>(info(r)[3]||0)>=25);
+ const unan=visits.some(v=>{const s=scores(v);return s.j!=null&&s.n!=null&&s.j>=4.5&&s.n>=4.5});
+ const top=visits.some(v=>GOOSE.every(([k])=>v.goose?.[k]===5));
+ const beh=visits.filter(v=>v.goose?.behaviour).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.savedAt||0)-(b.savedAt||0)).map(v=>v.goose.behaviour);
+ const days={};visits.forEach(v=>{if(!v.date)return;(days[v.date]=days[v.date]||new Set()).add(key(v.pub))});const crawl=Object.values(days).some(s=>s.size>=2);
+ const maxRepeat=Math.max(0,...g.map(r=>r.vs.length));
+ return [
+  ['🍺','First round','Log your first visit',Math.min(visits.length,1),1],
+  ['🔟','Ten pubs','Visit 10 different pubs',Math.min(pubs,10),10],
+  ['🏅','Quarter century','Visit 25 different pubs',Math.min(pubs,25),25],
+  ['🏆','Half century','Visit 50 different pubs',Math.min(pubs,50),50],
+  ['🏡','Home turf','Every pub under 10 minutes from Stubbs Close',near.filter(p=>seen.has(key(p[0]))).length,near.length],
+  ['⛪','Stewkley sorted','Both Stewkley pubs',['the swan, stewkley','the carpenters arms, stewkley'].filter(k=>seen.has(k)).length,2],
+  ['🔁','Regulars','Go back to the same pub 3 times',Math.min(maxRepeat,3),3],
+  ['🌾','Town and country','5 village pubs and 5 town pubs',Math.min(vil,5)+Math.min(town,5),10],
+  ['🌳','Garden party','5 pubs where you both rate the garden Great or better',Math.min(gardenP,5),5],
+  ['🚗','Road trip','A pub 25 or more minutes away',far?1:0,1],
+  ['🚶','Pub walk','Two different pubs on the same day',crawl?1:0,1],
+  ['🥇','Unanimous','You both score a visit 4.5 or more',unan?1:0,1],
+  ['🐾','Top dog','Goose gives a pub 5 for everything',top?1:0,1],
+  ['😇','Angel','Perfect canine companion 3 visits running',Math.min(streaks(beh).best,3),3],
+  ['🐷','Gabagool','Goose earns a Gabagool. It happens to the best of us.',beh.includes('Gabagool')?1:0,1],
+  ['📸','Say cheese','Add a photo to a visit',visits.some(v=>v.photo||v._local)?1:0,1]]}
+function badgesHTML(){const b=badgeList(),got=b.filter(x=>x[3]>=x[4]).length;
+ return `<section class="scard"><h2>Badges <span class="meta">${got} of ${b.length}</span></h2><div class="bgrid">${b.map(([e,n,d,c,t])=>{const on=c>=t;
+  return `<div class="bdg${on?' on':''}"><span class="be" aria-hidden="true">${e}</span><b>${n}</b><span>${d}</span>${on?'<em>Unlocked</em>':t>1?`<div class="prog" aria-hidden="true"><i style="width:${c/t*100}%"></i></div><em>${c} of ${t}</em>`:'<em>Locked</em>'}</div>`}).join('')}</div></section>`}
+function drawStats(){const el=$('stats');if(!visits.length){el.innerHTML=loaded?'<div class="empty">Stats appear once you\'ve logged a visit.</div>':'<div class="empty">Loading…</div>';return}
+ el.innerHTML=wrapped()+versus()+gooseRec()+badgesHTML()}
+$('stats').addEventListener('change',e=>{if(e.target.name==='statYear'){statYear=e.target.value;drawStats()}});
+
+/* ---------- routing ---------- */
+const VIEWS={new:'newView',results:'resView',pick:'pickView',map:'mapView',stats:'statsView'},TABS={new:'tabNew',results:'tabRes',pick:'tabPick',map:'tabMap',stats:'tabStats'};
+function route(){const h=location.hash.slice(1);cur=VIEWS[h]?h:'new';
+ for(const k in VIEWS){$(VIEWS[k]).hidden=k!==cur;const t=$(TABS[k]);if(k===cur)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
+ if(cur!=='new'&&Date.now()-lastLoad>60000&&loaded)load();
+ if(cur==='results'){say('Here\'s the league table.');drawResults()}
+ else if(cur==='pick'){say(picked?'How about '+picked[0]+'?':pickedWalk?'Fancy a walk?':'Leave it to me!');onFilter();getWeather()}
+ else if(cur==='map'){say('I know all the good spots.');drawMap()}
+ else if(cur==='stats'){say('Let\'s see who\'s been good.');drawStats()}
+ else{drawForm()}}
 window.addEventListener('hashchange',route);
 $('dog').addEventListener('click',()=>{hop();say(['Woof!','Is that a crisp?','Walkies after this?','Good pub, this.'][Math.floor(Math.random()*4)])});
-drawForm();route();
-$('list').innerHTML='<div class="empty">Loading your visits…</div>';
-
-load();
-window.addEventListener('hashchange',()=>{if(location.hash==='#results')load()});
+applyLocal();resetSlot();route();drawQueue();
+load();flush();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
