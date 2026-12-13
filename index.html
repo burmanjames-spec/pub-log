@@ -388,8 +388,11 @@ const configured=()=>/^https:\/\/script\.google\.com\//.test(API_URL);
 const key=s=>String(s||'').trim().toLowerCase();
 
 /* ---------- talking to the Google Sheet, with an offline queue ---------- */
-async function send(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);
- try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
+async function send(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),body.photo?150000:30000);
+ try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal});const txt=await r.text();
+  try{return JSON.parse(txt)}catch(e){const m=txt.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();const er=new Error(m.slice(0,160)||('HTTP '+r.status));er.bad=true;throw er}}
+ finally{clearTimeout(t)}}
+const whyFail=e=>e.name==='AbortError'?'timeout':e.bad?'reply:'+e.message:!navigator.onLine?'offline':'unreachable';
 function enqueue(body,quiet){queue.push(body);
  if(!LS.set('publog-queue',queue)){if(body.photo){delete body.photo;status('This phone is short of storage, so the photo was left off. The visit itself is saved.')}
   if(!LS.set('publog-queue',queue))status('This phone is out of storage. Keep the app open until this change sends.')}
@@ -404,23 +407,30 @@ function applyLocal(){let vs=(server.visits||[]).map(v=>Object.assign({},v,{_id:
  visits=vs;stars=st}
 async function flush(){if(flushing||!queue.length||!configured())return;flushing=true;drawQueue();let sent=0;
  try{while(queue.length){const p=getPass();if(!p){queueErr='nopass';break}
-   let r;try{r=await send(Object.assign({},queue[0],{pass:p}))}catch(e){queueErr='offline';break}
+   let r;try{r=await send(Object.assign({},queue[0],{pass:p}))}catch(e){queueErr=whyFail(e);break}
    if(!r||!r.ok){queueErr=r&&r.error||'error';if(queueErr==='passcode')setPass('');break}
    queue.shift();LS.set('publog-queue',queue);sent++;queueErr=null}}
  finally{flushing=false;drawQueue();if(sent)load()}}
+function describe(b){if(b.action==='star')return `the change to your want-to-try list (${b.pub})`;
+ if(b.action==='delete'){const v=(server.visits||[]).find(x=>x.id===b.id);return 'the deletion of '+(v?`the ${fmtDate(v.date)} visit to ${v.pub}`:'a visit')}
+ const v=b.visit||{};return `${b.action==='save'?'changes to':'a new visit to'} ${v.pub||'a pub'}${b.photo?' (with a photo)':''}`}
 function drawQueue(){const q=$('queueBar'),n=queue.length;if(!n){q.hidden=true;q.innerHTML='';return}q.hidden=false;
- const what=`${n} change${n>1?'s':''} saved on this phone`;let msg,extra='',drop=false;
- if(flushing)msg=`Sending ${what.replace(' saved on this phone','')}…`;
- else if(queueErr==='passcode'||queueErr==='nopass'){msg=`${what}, waiting for the passcode${queueErr==='passcode'?' (the one on this phone was turned down)':''}.`;extra=`<input class="in" id="qPass" type="password" placeholder="Passcode" autocomplete="current-password" aria-label="Passcode">`}
- else if(queueErr&&queueErr!=='offline'){msg=`${what}. The Google Sheet replied “${esc(queueErr)}”, so it may need the latest Code.gs.`;drop=true}
- else msg=`${what}, waiting for signal. They'll send by themselves.`;
- q.innerHTML=`<span>${msg}</span>${extra}<span class="qb"><button type="button" class="btn" id="qSend" ${flushing?'disabled':''}>Send now</button>${drop?'<button type="button" class="btn ghost" id="qDrop">Discard</button>':''}</span>`}
+ const first=describe(queue[0]),more=n>1?` and ${n-1} more change${n>2?'s':''}`:'',e=queueErr||'';let msg,extra='',btns='';
+ if(flushing)msg=`Sending ${first}${more}…${queue[0].photo?' Photos can take a minute on weak signal.':''}`;
+ else if(e==='passcode'||e==='nopass'){msg=`Waiting to send ${first}${more}. It needs the passcode${e==='passcode'?' (the one on this phone was turned down)':''}.`;extra=`<input class="in" id="qPass" type="password" placeholder="Passcode" autocomplete="current-password" aria-label="Passcode">`}
+ else if(e==='offline'||!e)msg=`Waiting for signal to send ${first}${more}. It'll send by itself.`;
+ else if(e==='unreachable'){msg=`Waiting to send ${first}${more}: the Google Sheet couldn't be reached, which usually just means weak or no signal. It'll keep trying by itself.`;btns=queue[0].photo?'<button type="button" class="btn ghost" id="qNoPhoto">Send without the photo</button>':''}
+ else{const why=e==='timeout'?'it took too long to reach the Google Sheet'+(queue[0].photo?', which usually means the signal was too weak for the photo':''):e==='unreachable'?'the Google Sheet couldn\'t be reached':e.startsWith('reply:')?`the Google Sheet replied with an error (${e.slice(6)})`:`the Google Sheet said “${e}”`;
+  msg=`Couldn't send ${first}${more}: ${why}. Nothing is lost, it's still saved on this phone.`;
+  btns=(queue[0].photo?'<button type="button" class="btn ghost" id="qNoPhoto">Send without the photo</button>':'')+'<button type="button" class="btn ghost" id="qDrop">Discard</button>'}
+ q.innerHTML=`<span>${esc(msg)}</span>${extra}<span class="qb"><button type="button" class="btn" id="qSend" ${flushing?'disabled':''}>Send now</button>${btns}</span>`}
 $('queueBar').addEventListener('click',e=>{
  if(e.target.id==='qSend'){const p=$('qPass');if(p&&p.value.trim())setPass(p.value.trim());queueErr=null;flush()}
- if(e.target.id==='qDrop'&&confirm(`Discard ${queue.length} change(s) that haven't reached the Google Sheet? This can't be undone.`)){queue=[];LS.set('publog-queue',queue);queueErr=null;applyLocal();refresh()}});
+ if(e.target.id==='qNoPhoto'&&queue[0]&&queue[0].photo){delete queue[0].photo;LS.set('publog-queue',queue);queueErr=null;applyLocal();refresh();flush()}
+ if(e.target.id==='qDrop'&&confirm(`Discard “${describe(queue[0])}”? It hasn't reached the Google Sheet, so it will be gone for good.`)){queue.shift();LS.set('publog-queue',queue);queueErr=null;applyLocal();refresh();flush()}});
 window.addEventListener('online',()=>{queueErr=null;flush();load()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){flush();if(Date.now()-lastLoad>60000)load()}});
-setInterval(()=>{if(queue.length&&!flushing&&queueErr!=='passcode'&&queueErr!=='nopass')flush()},30000);
+setInterval(()=>{if(queue.length&&!flushing&&queueErr!=='passcode'&&queueErr!=='nopass'&&!(queueErr==='timeout'&&queue[0].photo))flush()},30000);
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?m+' minutes ago':m<1440?Math.round(m/60)+' hour'+(m<120?'':'s')+' ago':'on '+new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
 async function load(){if(!configured()){status('Setup needed: paste your Google Apps Script web app URL into API_URL near the bottom of index.html.');return}
  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);const r=await fetch(API_URL+'?action=list',{signal:c.signal});clearTimeout(t);const j=await r.json();if(!j.ok)throw 0;
@@ -438,8 +448,8 @@ async function getPhoto(url){if(photoCache.has(url))return photoCache.get(url);c
  const r=await send({action:'photo',url,pass:p});if(!r.ok)throw new Error(r.error||'error');const src='data:'+r.type+';base64,'+r.data;photoCache.set(url,src);return src}
 async function shrink(file){const url=URL.createObjectURL(file);
  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
-  const M=1280,s=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
-  c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+  const M=1100,s=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}
  finally{URL.revokeObjectURL(url)}}
 const photoErr=e=>e.message==='nopass'?'Save a visit on this phone first, so it knows the passcode.':e.message==='passcode'?'The passcode on this phone was turned down.':navigator.onLine?'Couldn\'t load the photo. The Google Sheet script may need updating.':'Photos need signal to load.';
 
