@@ -438,10 +438,10 @@ function splitPhoto(b){if(!b||!b.photo||!b.visit)return [b];const r=Object.assig
  return [r,{action:'photoUp',id:b.visit.id,pub:b.visit.pub,uid:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:b.photo.type||'image/jpeg',data:b.photo.data,next:0}]}
 let queue=LS.get('publog-queue',[]).flatMap(splitPhoto),queueErr=null,flushing=false,upProg=null;
 const PIECE=60000;
-const VERSION='13 Dec 2026 · guests v2';
+const VERSION='13 Dec 2026 · photo check';
 // a short log of problems, shown under Stats → This phone
-const WHY={timeout:'it took too long',unreachable:'couldn\'t reach the Google Sheet',offline:'no signal',passcode:'the passcode was turned down',nopass:'no passcode on this phone',error:'unknown error'};
-const why=x=>WHY[x]||String(x).replace(/^reply:/,'the Sheet replied with an error: ');
+const WHY={timeout:'it took too long',unreachable:'couldn\'t reach the Google Sheet',offline:'no signal',passcode:'the passcode was turned down',nopass:'no passcode on this phone',locked:'too many wrong passcodes, so saving is locked for 10 minutes',crash:'the Google Sheet answers, but its script failed while saving the photo',error:'unknown error'};
+const why=x=>WHY[x]||String(x).replace(/^reply:/,'the Sheet replied with an error: ').replace(/^script: /,'the Sheet\'s script hit an error: ').replace(/^app:/,'the app hit a problem: ');
 function note(m){const l=LS.get('publog-log',[]);if(l[0]&&l[0].m===m&&Date.now()-l[0].t<120000)return;l.unshift({t:Date.now(),m});LS.set('publog-log',l.slice(0,8))}
 const getPass=()=>{try{return localStorage.getItem('publog-pass')||''}catch(e){return ''}};
 const setPass=v=>{try{v?localStorage.setItem('publog-pass',v):localStorage.removeItem('publog-pass')}catch(e){}};
@@ -450,10 +450,12 @@ const key=s=>String(s||'').trim().toLowerCase();
 
 /* ---------- talking to the Google Sheet, with an offline queue ---------- */
 async function send(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),body.photo?150000:body.action==='chunk'?45000:30000);
- try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal});const txt=await r.text();
+ try{let r;try{r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal})}catch(e){if(e.name!=='AbortError')e.net=true;throw e}const txt=await r.text();
   try{return JSON.parse(txt)}catch(e){const m=txt.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();const er=new Error(m.slice(0,160)||('HTTP '+r.status));er.bad=true;throw er}}
  finally{clearTimeout(t)}}
-const whyFail=e=>e.name==='AbortError'?'timeout':e.bad?'reply:'+e.message:!navigator.onLine?'offline':'unreachable';
+const whyFail=e=>e.name==='AbortError'?'timeout':e.bad?'reply:'+e.message:e.net?(!navigator.onLine?'offline':'unreachable'):'app:'+(e.message||e);
+// If a photo piece can't get through but the Sheet still answers, the script itself failed (Google hides its error from the browser).
+async function sheetAnswers(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);const r=await fetch(API_URL+'?action=list',{signal:c.signal});clearTimeout(t);return r.ok}catch(e){return false}}
 function enqueue(body,quiet){queue.push(...splitPhoto(body));
  if(!LS.set('publog-queue',queue)){if(queue[queue.length-1].action==='photoUp'){queue.pop();status('This phone is short of storage, so the photo was left off. The visit itself is saved.')}
   if(!LS.set('publog-queue',queue))status('This phone is out of storage. Keep the app open until this change sends.')}
@@ -471,11 +473,11 @@ async function uploadPhoto(it,p){const n=Math.ceil(it.data.length/PIECE);let tri
  while(it.next<n){upProg={i:it.next+1,n};drawQueue();
   const r=await send({action:'chunk',pass:p,uid:it.uid,id:it.id,type:it.type,i:it.next,n,data:it.data.slice(it.next*PIECE,(it.next+1)*PIECE)});
   if(!r||!r.ok){if(r&&r.missing&&r.missing.length&&tries++<3){it.next=Math.min(...r.missing);LS.set('publog-queue',queue);continue}return r}
-  it.next++;LS.set('publog-queue',queue)}
+  it.next++;it.fails=0;LS.set('publog-queue',queue)}
  return {ok:true}}
 async function flush(){if(flushing||!queue.length||!configured())return;flushing=true;drawQueue();let sent=0;
  try{while(queue.length){const p=getPass();if(!p){queueErr='nopass';break}
-   let r;try{r=queue[0].action==='photoUp'?await uploadPhoto(queue[0],p):await send(Object.assign({},queue[0],{pass:p}))}catch(e){queueErr=whyFail(e);if(queueErr!=='offline')note(`Couldn't send ${describe(queue[0])}: ${why(queueErr)}`);break}finally{upProg=null}
+   let r;try{r=queue[0].action==='photoUp'?await uploadPhoto(queue[0],p):await send(Object.assign({},queue[0],{pass:p}))}catch(e){queueErr=whyFail(e);if(queueErr==='unreachable'&&queue[0].action==='photoUp'&&await sheetAnswers()){queue[0].fails=(queue[0].fails||0)+1;LS.set('publog-queue',queue);if(queue[0].fails>=2)queueErr='crash'}if(queueErr!=='offline')note(`Couldn't send ${describe(queue[0])}: ${why(queueErr)}`);break}finally{upProg=null}
    if(r&&!r.ok&&r.error==='visit not found'&&queue[0].action==='photoUp'){queue.shift();LS.set('publog-queue',queue);continue}
    if(!r||!r.ok){queueErr=r&&r.error||'error';if(queueErr==='passcode')setPass('');note(`Couldn't send ${describe(queue[0])}: ${why(queueErr)}`);break}
    queue.shift();LS.set('publog-queue',queue);sent++;queueErr=null}}
@@ -490,7 +492,8 @@ function drawQueue(){const q=$('queueBar'),n=queue.length;if(!n){q.hidden=true;q
  else if(e==='passcode'||e==='nopass'){msg=`Waiting to send ${first}${more}. It needs the passcode${e==='passcode'?' (the one on this phone was turned down)':''}.`;extra=`<input class="in" id="qPass" type="password" placeholder="Passcode" autocomplete="current-password" aria-label="Passcode">`}
  else if(e==='offline'||!e)msg=`Waiting for signal to send ${first}${more}. It'll send by itself.`;
  else if(e==='unreachable'){msg=`Waiting to send ${first}${more}: the Google Sheet couldn't be reached, which usually just means weak or no signal. It'll keep trying by itself.`;btns=queue[0].action==='photoUp'?'<button type="button" class="btn ghost" id="qNoPhoto">Skip the photo</button>':''}
- else{const why=e==='timeout'?'it took too long to reach the Google Sheet'+(queue[0].action==='photoUp'?`, so it stopped at piece ${queue[0].next+1}. It'll carry on from there`:''):e==='unreachable'?'the Google Sheet couldn\'t be reached':e.startsWith('reply:')?`the Google Sheet replied with an error (${e.slice(6)})`:`the Google Sheet said “${e}”`;
+ else if(e==='crash'){msg=`Couldn't send ${first}${more}. The Google Sheet is answering, but its script failed while saving the photo. Go to Stats, This phone and tap Check photos to see why. Nothing is lost.`;btns='<button type="button" class="btn ghost" id="qNoPhoto">Skip the photo</button>'}
+ else{const why=e==='timeout'?'it took too long to reach the Google Sheet'+(queue[0].action==='photoUp'?`, so it stopped at piece ${queue[0].next+1}. It'll carry on from there`:''):e==='unreachable'?'the Google Sheet couldn\'t be reached':e==='locked'?'too many wrong passcodes were tried, so the Google Sheet has locked saving for 10 minutes. It\'ll send by itself after that':e.startsWith('script: ')?`the Google Sheet's script hit an error: ${e.slice(8).replace(/\.+$/,'')}`:e.startsWith('app:')?`the app hit a problem (${e.slice(4)})`:e.startsWith('reply:')?`the Google Sheet replied with an error (${e.slice(6)})`:`the Google Sheet said “${e}”`;
   msg=`Couldn't send ${first}${more}: ${why}. Nothing is lost, it's still saved on this phone.`;
   btns=queue[0].action==='photoUp'?'<button type="button" class="btn ghost" id="qNoPhoto">Skip the photo</button>':'<button type="button" class="btn ghost" id="qDrop">Discard</button>'}
  q.innerHTML=`<span>${esc(msg)}</span>${extra}<span class="qb"><button type="button" class="btn" id="qSend" ${flushing?'disabled':''}>Send now</button>${btns}</span>`}
@@ -1100,7 +1103,7 @@ function phoneCard(){const log=LS.get('publog-log',[]),p=getPass();
   <li><span>Last synced with the Sheet</span><b>${server.t?ago(server.t):'Not yet'}</b></li>
   <li><span>Changes waiting to send</span><b>${queue.length?queue.length+': '+esc(describe(queue[0]))+(queue.length>1?' and more':''):'None'}</b></li>
   <li><span>Passcode</span><b>${p?'Saved on this phone':'Not set'}</b></li></ul>
-  <div class="pacts2"><button type="button" class="btn" data-act="ping">Check the connection</button><button type="button" class="btn ghost" data-act="pass">${p?'Change passcode':'Set passcode'}</button><button type="button" class="btn ghost" data-act="reload">Reload the app</button></div>
+  <div class="pacts2"><button type="button" class="btn" data-act="ping">Check the connection</button><button type="button" class="btn ghost" data-act="photos">Check photos</button><button type="button" class="btn ghost" data-act="pass">${p?'Change passcode':'Set passcode'}</button><button type="button" class="btn ghost" data-act="reload">Reload the app</button></div>
   <div id="phoneOut" class="hint" aria-live="polite">${phoneMsg}</div>
   ${log.length?`<h3>Recent problems</h3><ul class="wlist">${log.map(x=>`<li><span>${esc(new Date(x.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</span><b>${esc(x.m)}</b></li>`).join('')}</ul><div class="pacts2"><button type="button" class="btn ghost" data-act="clearlog">Clear the list</button></div>`:''}</section>`}
 $('stats').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const out=$('phoneOut'),a=b.dataset.act;
@@ -1108,9 +1111,20 @@ $('stats').addEventListener('click',async e=>{const b=e.target.closest('[data-ac
  if(a==='clearlog'){LS.set('publog-log',[]);setPhone('');return}
  if(a==='pass'){out.innerHTML='<label class="f" for="newPass">Passcode</label><div class="pacts2"><input class="in" id="newPass" type="password" autocomplete="current-password" style="max-width:220px"><button type="button" class="btn" data-act="savepass">Save</button></div>';$('newPass').focus();return}
  if(a==='savepass'){const v=$('newPass').value.trim();if(!v){out.innerHTML='<span class="err">Type the passcode first.</span>';return}setPass(v);queueErr=null;setPhone('Passcode saved. Tap Check the connection to test it.');flush();return}
+ if(a==='photos'){const p=getPass();if(!p){setPhone('<span class="err">No passcode on this phone yet. Set it first.</span>');return}
+  setPhone('Checking each photo step on the Google Sheet…');
+  try{const r=await send({action:'selftest',pass:p});
+   if(r.error==='passcode'||r.error==='locked'){setPhone(`<span class="err">${r.error==='locked'?'Saving is locked for 10 minutes after too many wrong passcodes.':'The passcode on this phone was turned down. Tap Change passcode.'}</span>`);return}
+   if(r.error==='unknown action'){setPhone('<span class="err">The Google Sheet script is out of date. Paste the latest Code.gs into Apps Script and deploy a new version.</span>');return}
+   if(!r.steps){setPhone(`<span class="err">${esc(why(r.error||'error'))}</span>`);return}
+   if(!r.ok)note('Photo check failed: '+r.steps.filter(x=>!x.ok).map(x=>x.name+': '+x.info).join('; '));
+   setPhone(`${r.ok?'Photos should work: every step passed.':'<span class="err">A photo step failed. The message next to it says why.</span>'}<ul class="wlist">${r.steps.map(x=>`<li><span>${x.ok?'✓':'✗'} ${esc(x.name)}</span><b>${esc(x.info||(x.ok?'OK':''))}</b></li>`).join('')}</ul>`)}
+  catch(err){const w=whyFail(err);setPhone(`<span class="err">The photo check couldn't run: ${esc(why(w))}.${w==='unreachable'?' If this keeps happening on Wi-Fi, the script may be failing before it can answer.':''}</span>`)}
+  return}
  if(a==='ping'){const p=getPass();if(!p){setPhone('<span class="err">No passcode on this phone yet. Set it first.</span>');return}
   out.textContent='Checking…';const t0=Date.now();
   try{const r=await send({action:'ping',pass:p}),s=((Date.now()-t0)/1000).toFixed(1);
+   if(r.error==='locked'){note('Saving locked after too many wrong passcodes');setPhone(`<span class="err">Too many wrong passcodes were tried, so the Google Sheet has locked saving for 10 minutes. Try again after that.</span>`);return}
    if(r.error==='passcode'){note('Passcode turned down');setPhone(`<span class="err">The Google Sheet answered in ${s}s but turned down the passcode on this phone. Tap Change passcode.</span>`);return}
    setPhone(`All good. The Google Sheet answered in ${s}s and accepted the passcode.`);load()}
   catch(err){const w=whyFail(err);note('Connection check failed: '+why(w));setPhone(`<span class="err">${w==='offline'?'This phone has no signal right now.':w==='timeout'?'The Google Sheet took too long to answer.':w==='unreachable'?'Couldn\'t reach the Google Sheet. It may just be weak signal.':'The Google Sheet replied with an error: '+esc(w.slice(6))}</span>`)}}});
