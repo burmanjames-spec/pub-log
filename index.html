@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pub log</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Pub log">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5c1726">
 <meta name="description" content="A pub rating questionnaire and scoreboard. Two people and a dog rate each pub visit step by step on food, drink, service, atmosphere, garden, price and more, and every visit is saved to a shared log. The results view ranks pubs as a leaderboard with score bars and side-by-side comparisons. Like a pub crawl scorecard or a restaurant review diary.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,23 +31,105 @@ button{cursor:pointer}
 <body>
 
 <style>
-.top{background:var(--claret);color:#fff;padding:22px 0 0}
-.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
-.brand{display:flex;align-items:center;gap:14px}
-.brand svg{flex:none}
-.top h1{font-size:clamp(32px,6vw,46px);color:#fff}
-.top p{margin:4px 0 0;color:#f0d9c4;font-size:15px}
-.tabs{display:flex;gap:4px}
-.tabs a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:10px 10px 0 0;color:#f6e6d6;text-decoration:none;font-weight:600}
+.top{background:var(--claret);color:#fff;padding:22px 0 0;position:relative;overflow:hidden}
+.top::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 82% 55%,rgba(244,201,120,.42),transparent 42%);pointer-events:none}
+.top .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px 20px}
+.top h1{font-size:clamp(36px,7vw,56px);color:#fff}
+.top p{margin:6px 0 16px;color:#f0d9c4;font-size:16px;max-width:34ch}
+.mascot{position:relative;width:min(50vw,280px);align-self:end;padding-top:52px}
+.dog{cursor:pointer;display:block;width:100%;height:auto;filter:drop-shadow(0 0 1.2px rgba(255,255,255,.3)) drop-shadow(0 8px 12px rgba(0,0,0,.3))}
+.dog *,.gsv *{transform-box:view-box}
+.avw{display:block;border-radius:50%;overflow:hidden;flex:none}.avw svg{display:block;width:100%;height:100%}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+.bob{animation:bob 2.6s ease-in-out infinite}
+.tail{transform-origin:190px 95px;animation:wag .42s ease-in-out infinite alternate}
+.head{transform-origin:72px 58px;animation:tilt 6s ease-in-out infinite}
+.ear{transform-origin:68.4px 31px;animation:flop 6s ease-in-out infinite}
+@keyframes flop2{0%,62%,100%{transform:rotate(0)}70%,84%{transform:rotate(4deg)}}
+.eye{transform-box:fill-box!important;transform-origin:center;animation:blink 4.5s infinite}
+.dog.hop .bob{animation:hop .55s ease-out 3}
+.dog.hop .tail{animation-duration:.18s}
+@keyframes bob{50%{transform:translateY(1.5px)}}
+@keyframes wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+@keyframes tilt{0%,62%,100%{transform:rotate(0)}70%,84%{transform:rotate(-7deg)}}
+@keyframes flop{0%,62%,100%{transform:rotate(0)}70%,84%{transform:rotate(12deg)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px)}}
+.bubble{position:absolute;left:0;top:0;transform:translateX(-35%);white-space:nowrap;background:#fff;color:#21181a;font-weight:600;font-size:14px;line-height:1.3;padding:8px 12px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.bubble::after{content:"";position:absolute;right:30%;bottom:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.tabs{grid-column:1/-1;display:flex;gap:4px;margin-top:-4px}
+.tabs a{display:inline-flex;align-items:center;min-height:46px;padding:0 16px;white-space:nowrap;border-radius:10px 10px 0 0;color:#f6e6d6;text-decoration:none;font-weight:600}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+@media(max-width:560px){.bubble{font-size:13px;transform:translateX(-45%)}.top p{font-size:15px}}
 </style>
 <header class="top">
  <div class="wrap">
-  <div class="brand">
-   <svg width="64" height="70" viewBox="0 0 64 70" aria-hidden="true"><rect x="6" y="2" width="52" height="4" rx="2" fill="#d9a441"/><path d="M14 6v8M50 6v8" stroke="#d9a441" stroke-width="3"/><rect x="6" y="14" width="52" height="54" rx="6" fill="#d9a441"/><rect x="11" y="19" width="42" height="44" rx="4" fill="#5c1726"/><path d="M22 30h17v22a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4z" fill="#f3d27a"/><path d="M22 30h17v5H22z" fill="#fff"/><path d="M39 35h3a4 4 0 0 1 0 12h-3" fill="none" stroke="#f3d27a" stroke-width="3"/></svg>
-   <div><h1>Pub log</h1><p>James, Naomi and Goose rate the pubs around Stewkley</p></div>
+  <div><h1>Pub log</h1><p>James, Naomi and Goose rate the pubs around Stewkley</p></div>
+  <div class="mascot"><div class="bubble" id="bubble" aria-live="polite">Where are we going?</div>
+<svg class="dog" id="dog" viewBox="0 0 240 200" role="img" aria-label="Goose, a slim charcoal Bedlington whippet lurcher, wagging her tail">
+<defs>
+ <clipPath id="gsBody"><path d="M72 44 C80 56 86 68 96 76 C106 81 118 81 130 78 C144 73 160 72 174 79 C184 84 192 92 196 104 C199 109 201 113 199 116 C203 118 202 122 198 123 C201 126 199 130 194 130 C189 136 188 146 190.5 151 L195.8 152 L191.8 155.5 L198.2 157.5 L193.4 160 C194.8 166 194.6 170 194.5 172 L199.6 174 L194.5 176.5 C194.5 178.5 194.5 180 194.5 181 C197.5 183 200 186 198 189 L186 189 C184 189 183 186 186 184 C187 178 187 172 186.8 168 L182 166.5 L186.4 164 L180.8 161.5 L185 159.5 C182 152 172 142 168 132 C165 124 164 116 160 110 C152 105 144 103 136 104 C128 107 121 116 117 123 C115 127 112 129 109 128 C114.5 128 115.5 131.5 111 133.5 C110 140 109 146 107.5 150 L112.3 152 L107.2 154 L111.6 157 L106 158.5 C105 164 104.8 168 104.6 171 L109.6 173 L104.6 175.5 C104.5 177 104.5 179 104.5 180 C106.5 183 108 186 106 189 L95 189 C93 189 92 186 95 184 C96.4 180 96.7 176 96.8 173 L92.3 171.5 L96.9 169.5 L92.8 167.5 L97 166 C97 164 97 163 97 162 C97 150 95 138 92 128 C89 122 86 116 84 110 C84 107 82 105 80 105 C82 103 82 101 79 100 C81 98 80 96 77 96 C78 93 76 91 74 91 C70 86 66 80 62 74 C60 70 58 66 56 60 Z"/></clipPath>
+ <clipPath id="gsHead"><path d="M76 46 C76 40 75.5 34 74.8 30.4 C77 29.6 79.4 29.6 81.4 30.2 C79.2 28.4 76.6 27 73.8 26.6 C72 23.4 70.2 21.4 68 20 C70.6 18.8 73.6 18.8 76 19.6 C73.4 17.2 69.6 16.2 65.8 16.8 C63.2 16 60.4 15.6 58 15.6 C60.6 14 63.8 13.6 66.6 14 C63 12 58.6 12.4 55 14.2 C50.4 15.4 46.2 17.8 43 21.4 C36 25 26 31 19 37 C14 41 10 43 7 45 C3 47 3 53 7 55 C10 57 14 58 17 59 L15.2 66.5 L19.4 61.8 L19.8 70.6 L23.4 62.8 L25.4 72.6 L28.4 63.2 L30.6 70 L33 62.8 L35.6 67 L37.6 61.6 C44 61 50 62 56 61 C61 63 66 63 68 59 C72 57 76 52 76 46 Z"/></clipPath>
+ <clipPath id="gsEar"><path d="M58 28 C64 24.5 74 25.5 78 31.5 C79 40 76 50 72.5 59 C70.8 63.5 69.6 67.5 68.6 72 C66.6 67.5 63.6 61.5 61.6 54 C59.6 46 57.4 37 58 28 Z"/></clipPath>
+ <linearGradient id="gsMuz" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="73"><stop offset="0" stop-color="#aab2b9" stop-opacity="0"/><stop offset=".35" stop-color="#aab2b9" stop-opacity=".85"/><stop offset=".72" stop-color="#d3d7da"/><stop offset="1" stop-color="#f6f7f8"/></linearGradient>
+ <linearGradient id="gsEarG" gradientUnits="userSpaceOnUse" x1="0" y1="28" x2="0" y2="72"><stop offset="0" stop-color="#272a2f"/><stop offset=".6" stop-color="#3a3f45"/><stop offset=".8" stop-color="#9aa2a9"/><stop offset="1" stop-color="#eef0f1"/></linearGradient>
+ <linearGradient id="gsTail" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="172"><stop offset="0" stop-color="#3a3f45" stop-opacity="0"/><stop offset="1" stop-color="#9aa2a9"/></linearGradient>
+ <filter id="gsBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4"/></filter>
+ <filter id="gsBlur2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5"/></filter>
+</defs>
+
+<ellipse cx="148" cy="190" rx="70" ry="5" fill="rgba(0,0,0,.3)"/>
+<g class="bob" stroke="#17191c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+ <g class="tail"><path d="M188 94 C200 104 206 122 205 140 C204 152 206 162 212 168 C214 170 218 170 221 166 C217 167 213 163 211 157 C209 148 210 138 210 126 C210 112 204 100 194 92 Z" fill="#3a3f45"/><path d="M209 156 C211 162 215 166 220 166" fill="none" stroke="#9aa2a9" stroke-width="1.6"/></g>
+ <path d="M112 120 C116 130 120 136 120 146 C120 156 118 166 118 176 C118 180 117 183 116 184 C114 186 113 189 116 189 L128 189 C130 189 130 186 128 184 C127 180 127 176 128 170 C128.5 164 129 160 129.5 156 L134.6 154 L129.9 151 L134.9 148 L130.6 146 C131 142 131.5 139 132 136 C133 126 126 116 118 112 Z" fill="#25282c"/>
+ <path d="M150 104 C150 116 154 126 160 134 C168 144 174 152 176 162 C177 170 177 178 176 182 C174 185 174 189 177 189 L189 189 C191 189 191 186 189 184 C188 178 188 170 188 162 C188 158 188.2 155 188.5 152 L193.8 150 L188.6 147 L193.4 144 L187.6 142 C187 136 186 132 186 128 C186 112 178 98 166 96 C158 96 152 98 150 104 Z" fill="#25282c"/>
+ <path d="M72 44 C80 56 86 68 96 76 C106 81 118 81 130 78 C144 73 160 72 174 79 C184 84 192 92 196 104 C199 109 201 113 199 116 C203 118 202 122 198 123 C201 126 199 130 194 130 C189 136 188 146 190.5 151 L195.8 152 L191.8 155.5 L198.2 157.5 L193.4 160 C194.8 166 194.6 170 194.5 172 L199.6 174 L194.5 176.5 C194.5 178.5 194.5 180 194.5 181 C197.5 183 200 186 198 189 L186 189 C184 189 183 186 186 184 C187 178 187 172 186.8 168 L182 166.5 L186.4 164 L180.8 161.5 L185 159.5 C182 152 172 142 168 132 C165 124 164 116 160 110 C152 105 144 103 136 104 C128 107 121 116 117 123 C115 127 112 129 109 128 C114.5 128 115.5 131.5 111 133.5 C110 140 109 146 107.5 150 L112.3 152 L107.2 154 L111.6 157 L106 158.5 C105 164 104.8 168 104.6 171 L109.6 173 L104.6 175.5 C104.5 177 104.5 179 104.5 180 C106.5 183 108 186 106 189 L95 189 C93 189 92 186 95 184 C96.4 180 96.7 176 96.8 173 L92.3 171.5 L96.9 169.5 L92.8 167.5 L97 166 C97 164 97 163 97 162 C97 150 95 138 92 128 C89 122 86 116 84 110 C84 107 82 105 80 105 C82 103 82 101 79 100 C81 98 80 96 77 96 C78 93 76 91 74 91 C70 86 66 80 62 74 C60 70 58 66 56 60 Z" fill="#3a3f45"/>
+ <g clip-path="url(#gsBody)" stroke="none">
+  <path d="M84 112 C92 128 104 128 116 116 C128 106 146 102 160 110 C164 116 166 122 168 128 C160 118 146 112 132 114 C118 118 106 132 92 130 Z" fill="#272a2f" filter="url(#gsBlur)"/>
+  <path d="M106 132 C105 150 103 166 104 184" fill="none" stroke="#272a2f" stroke-width="4" filter="url(#gsBlur)"/>
+  <path d="M193 132 C190 146 194 158 196 168 C196 174 195 180 196 184" fill="none" stroke="#272a2f" stroke-width="4" filter="url(#gsBlur)"/>
+  <path d="M60 64 C66 76 72 86 78 92" fill="none" stroke="#272a2f" stroke-width="6" filter="url(#gsBlur)"/>
+  <path d="M80 58 C90 70 100 76 116 77 C134 76 150 70 170 76 C182 81 188 88 192 96 C176 84 160 80 146 81 C128 84 108 86 94 80 C88 74 84 68 80 60 Z" fill="#4f555c" filter="url(#gsBlur2)"/>
+  <ellipse cx="86" cy="104" rx="5" ry="10" fill="#9aa2a9" opacity=".5" filter="url(#gsBlur)"/>
+  <path d="M97 136 C97 152 98 168 98 184" fill="none" stroke="#4f555c" stroke-width="3" opacity=".7" filter="url(#gsBlur)"/><path d="M186 160 C187 170 187 178 187 184" fill="none" stroke="#4f555c" stroke-width="2.6" opacity=".6" filter="url(#gsBlur)"/>
+ </g>
+ <path d="M170 92 C176 104 176 118 168 130" fill="none" stroke="#17191c" stroke-width="1.4"/>
+ <path d="M178 98 C182 108 182 118 176 126" fill="none" stroke="#4f555c" stroke-width="2.4" opacity=".55"/>
+ <path d="M106 112 C109 118 110 124 109 127" fill="none" stroke="#17191c" stroke-width="1.4"/>
+ <path d="M118 96 C122 102 126 104 132 104" fill="none" stroke="#4f555c" stroke-width="1.4" opacity=".5"/>
+ <path d="M98.5 185 L98.5 188.5 M102 185 L102 188.5 M189 185 L189 188.5 M192.5 185 L192.5 188.5" stroke="#17191c" stroke-width="1"/>
+ <path d="M85 63 C80 70 73 75 65 78 L67 83 C75 80 82 75 88 68 Z" fill="#7a2234"/>
+ <circle cx="68" cy="87" r="3.4" fill="#d9a441"/><circle cx="68" cy="87" r="1.3" fill="#a8761f" stroke="none"/>
+ <g class="head"><g transform="translate(72 58) scale(.9) translate(-72 -58)">
+  <path d="M76 46 C76 40 75.5 34 74.8 30.4 C77 29.6 79.4 29.6 81.4 30.2 C79.2 28.4 76.6 27 73.8 26.6 C72 23.4 70.2 21.4 68 20 C70.6 18.8 73.6 18.8 76 19.6 C73.4 17.2 69.6 16.2 65.8 16.8 C63.2 16 60.4 15.6 58 15.6 C60.6 14 63.8 13.6 66.6 14 C63 12 58.6 12.4 55 14.2 C50.4 15.4 46.2 17.8 43 21.4 C36 25 26 31 19 37 C14 41 10 43 7 45 C3 47 3 53 7 55 C10 57 14 58 17 59 L15.2 66.5 L19.4 61.8 L19.8 70.6 L23.4 62.8 L25.4 72.6 L28.4 63.2 L30.6 70 L33 62.8 L35.6 67 L37.6 61.6 C44 61 50 62 56 61 C61 63 66 63 68 59 C72 57 76 52 76 46 Z" fill="#3a3f45"/>
+  <g clip-path="url(#gsHead)" stroke="none">
+   <path d="M2 44 C12 41 24 40 34 41 C44 42 52 48 58 56 C62 62 62 70 56 76 L10 76 L0 60 Z" fill="url(#gsMuz)" filter="url(#gsBlur)"/>
+   <path d="M44 22 C50 18 60 18 68 22 C62 22 56 22 50 24 C47 24 45 23 44 22 Z" fill="#4f555c" filter="url(#gsBlur)"/>
+   <path d="M60 50 C66 52 72 48 76 44 L80 70 L56 70 Z" fill="#272a2f" filter="url(#gsBlur)"/>
+  </g>
+  <path d="M19.6 63 L19.8 67.5 M24.6 64 L25 69.5 M30.2 64 L30.5 67.8" fill="none" stroke="#9aa2a9" stroke-width=".9" opacity=".9"/>
+  <path d="M46 21 C52 17.6 59 16.8 66 18.4 M50.5 22.8 C57 20.2 64 20.4 71 23.6 M57 25.2 C63 23.6 69 24.8 74 28.4" fill="none" stroke="#727b83" stroke-width="1.1" opacity=".9"/>
+  <path d="M9 52 C15 54.6 24 55 31 52.4" fill="none" stroke="#3a3f45" stroke-width="1.3"/>
+  <path d="M35.2 25.4 C37.4 22.4 42.6 21.8 46.2 24.2" fill="none" stroke="#8d959c" stroke-width="1.7" opacity=".9"/>
+  <g class="eye" stroke="none">
+   <ellipse cx="40.4" cy="32.6" rx="4.5" ry="5.1" fill="#1a120c"/>
+   <ellipse cx="40.6" cy="33.5" rx="3" ry="3.4" fill="#3d2717" opacity=".8"/>
+   <ellipse cx="40.6" cy="33.6" rx="1.7" ry="1.9" fill="#0b0705"/>
+   <ellipse cx="42.1" cy="30.7" rx="1.8" ry="1.6" fill="#fff"/><circle cx="38.9" cy="35.2" r=".75" fill="#fff" opacity=".8"/>
+  </g>
+  <path d="M36 28.9 C38.2 26.9 42.6 26.9 44.9 29.1" fill="none" stroke="#17191c" stroke-width="1"/>
+  <path d="M3.5 47 C3.5 42.5 8 41 12 42.5 C15 44 15.5 48.5 12.5 50 C9 51.5 3.5 51 3.5 47 Z" fill="#101113"/>
+  <path d="M5.5 45 C6.5 43.6 8.8 43.3 10 44.2" fill="none" stroke="#7b8187" stroke-width="1.2"/>
+  <g class="ear">
+   <path d="M58 28 C64 24.5 74 25.5 78 31.5 C79 40 76 50 72.5 59 C70.8 63.5 69.6 67.5 68.6 72 C66.6 67.5 63.6 61.5 61.6 54 C59.6 46 57.4 37 58 28 Z" fill="url(#gsEarG)"/>
+   <path d="M67.5 32 C68.5 40 68.6 48 68 56" fill="none" stroke="#4f555c" stroke-width="1.6" opacity=".6"/>
+  </g>
+ </g></g>
+</g>
+</svg>
+
   </div>
-  <nav class="tabs"><a href="#new" id="tabNew">New visit</a><a href="#results" id="tabRes">Scoreboard</a></nav>
+  <nav class="tabs"><a href="#new" id="tabNew">New visit</a><a href="#results" id="tabRes">Scoreboard</a><a href="#pick" id="tabPick">Pick for us</a></nav>
  </div>
 </header>
 
@@ -53,10 +142,15 @@ main{padding:22px 0 60px}
 .steps li.done::before{background:var(--brass)}
 .steps li.on{color:var(--ink);font-weight:600}
 .steps li.on::before{background:var(--claret2)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 10px 30px -18px rgba(60,20,30,.35);animation:rise .35s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
 .card h2{font-size:30px;margin-bottom:4px}
 .who{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.who .badge{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-family:"Alfa Slab One",serif;font-size:20px;color:#fff;flex:none}
+.who .badge .avw{width:100%;height:100%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--bc,var(--line))}
+.who .badge.pair{display:flex;width:auto;height:auto}.who .pair .avw{width:58px;height:58px;border:3px solid var(--panel);box-shadow:none}.pair .avw+.avw{margin-left:-16px}
+.av{width:26px;height:26px}
+.bar span{display:flex;align-items:center;gap:6px}
+.who .badge{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-family:"Alfa Slab One",serif;font-size:20px;color:#fff;flex:none}
 .sub{color:var(--mute);margin:0}
 label.f{display:block;font-weight:600;margin:14px 0 6px}
 .in{width:100%;min-height:46px;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
@@ -66,7 +160,9 @@ textarea.in{min-height:84px;resize:vertical}
 .q:first-of-type{border-top:0}
 .q h3{font-family:"Work Sans",sans-serif;font-weight:700;font-size:17px;margin-bottom:8px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
-.opt{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-weight:500}
+.opt{min-height:46px;padding:0 17px;border-radius:23px;border:1.5px solid var(--line);background:var(--bg);font-weight:500;transition:transform .12s,background .15s}
+.opt:active{transform:scale(.95)}
+.opt[data-v=na]{color:var(--mute)}
 .opt[aria-pressed=true]{border-color:transparent;color:#21181a;font-weight:700}
 .paw{width:52px;padding:0}
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
@@ -95,16 +191,18 @@ textarea.in{min-height:84px;resize:vertical}
 .best span{display:block;font-size:13px;color:#f0d9c4}
 .best b{display:block;font-weight:700;line-height:1.25;margin-top:2px}
 .best i{font-style:normal;color:var(--brass);font-weight:700}
-.visit{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px}
+.visit{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px;animation:rise .35s ease-out both}
 .vh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
-.rank{font-family:"Alfa Slab One",serif;font-size:28px;color:var(--brassink);width:42px;text-align:center}
+.rank{font-family:"Alfa Slab One",serif;font-size:22px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--mute)}
+.r1 .rank{background:#e9c25b;color:#4a3205}.r2 .rank{background:#cfd4d8;color:#30373c}.r3 .rank{background:#d9a07a;color:#4a2510}
+.r1{border-color:#e9c25b;box-shadow:0 10px 26px -16px rgba(150,100,10,.6)}
 .vh h3{font-family:"Work Sans",sans-serif;font-weight:700;font-size:19px;line-height:1.25}
 .meta{font-size:14px;color:var(--mute)}
 .big{text-align:right}
 .big b{font-family:"Alfa Slab One",serif;font-size:36px;font-weight:400;line-height:1}
 .big span{display:block;font-size:13px;color:var(--mute)}
 .bars{display:grid;gap:7px;margin-top:14px}
-.bar{display:grid;grid-template-columns:90px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
+.bar{display:grid;grid-template-columns:104px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
 .track{height:12px;border-radius:6px;background:var(--bg);overflow:hidden}
 .fill{height:100%;border-radius:6px}
 .bar em{font-style:normal;font-weight:700;text-align:right}
@@ -119,8 +217,32 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 .del button{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-weight:600}
 .del .danger{background:#b3261e;color:#fff;border-color:#b3261e}
 .empty{text-align:center;padding:40px 16px;color:var(--mute)}
-@media(max-width:560px){.vh{grid-template-columns:auto minmax(0,1fr)}.big{grid-column:1/-1;text-align:left;display:flex;gap:8px;align-items:baseline}.bar{grid-template-columns:72px minmax(0,1fr) 34px}}
+@media(max-width:560px){.vh{grid-template-columns:auto minmax(0,1fr)}.big{grid-column:1/-1;text-align:left;display:flex;gap:8px;align-items:baseline}.bar{grid-template-columns:96px minmax(0,1fr) 34px}}
 </style>
+ <section id="pickView" hidden>
+<style>
+.pick{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 10px 30px -18px rgba(60,20,30,.35)}
+.pick h2{font-size:clamp(28px,5vw,38px);margin-bottom:6px}
+.pick .lead{color:var(--mute);margin:0 0 18px}
+.slot{background:var(--claret);color:#fff;border-radius:16px;padding:22px 16px;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.slot b{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:clamp(26px,6vw,40px);line-height:1.1}
+.slot span{color:#f0d9c4}
+.slot .tag{display:inline-block;margin:6px auto 0;padding:4px 12px;border-radius:14px;background:rgba(255,255,255,.14);font-weight:600;font-size:14px}
+.slot.spin b{opacity:.75}
+.slot.land{animation:land .45s ease-out}
+@keyframes land{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+.pick .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.chk{display:inline-flex;align-items:center;gap:10px;margin-top:16px;font-weight:500;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--claret2)}
+</style>
+  <div class="pick">
+   <h2>Can't decide?</h2>
+   <p class="lead">Let Goose choose the next pub.</p>
+   <div class="slot" id="slot" aria-live="polite"><b id="pickName">Ready when you are</b><span id="pickMeta">Press the button to pick a pub</span></div>
+   <label class="chk"><input type="checkbox" id="pickNew"> Only places we haven't been</label>
+   <div class="acts"><button type="button" class="btn" id="roll">Pick a pub</button><button type="button" class="btn ghost" id="pickLog" hidden>Log a visit here</button></div>
+  </div>
+ </section>
  <section id="resView" hidden>
   <div class="board-h"><h2 id="boardTitle">Scoreboard</h2><span class="meta" id="boardMeta"></span></div>
   <div class="best" id="best"></div>
@@ -137,7 +259,9 @@ const WCOL=['#f4a8a2','#f7c48f','#f2dc7d','#9ad9cf','#9fd69a'];
 const CATS=[['food','Food'],['drink','Drink'],['service','Service'],['atmosphere','Atmosphere'],['garden','Garden'],['popular','Popular for me']];
 const JOINT=[['price','Price'],['location','Location']];
 const GOOSE=[['water','Water and snacks for me'],['friendly','Good space for me'],['liked','People liked me']];
-const PEOPLE={james:{n:'James',c:'#2f5fa8'},naomi:{n:'Naomi',c:'#7a3e9d'}};
+const AV={"goose": "<svg class=\"avs gsv\" aria-hidden=\"true\" viewBox=\"-1 11 82 82\">\n<defs>\n <clipPath id=\"gsBody\"><path d=\"M72 44 C80 56 86 68 96 76 C106 81 118 81 130 78 C144 73 160 72 174 79 C184 84 192 92 196 104 C199 109 201 113 199 116 C203 118 202 122 198 123 C201 126 199 130 194 130 C189 136 188 146 190.5 151 L195.8 152 L191.8 155.5 L198.2 157.5 L193.4 160 C194.8 166 194.6 170 194.5 172 L199.6 174 L194.5 176.5 C194.5 178.5 194.5 180 194.5 181 C197.5 183 200 186 198 189 L186 189 C184 189 183 186 186 184 C187 178 187 172 186.8 168 L182 166.5 L186.4 164 L180.8 161.5 L185 159.5 C182 152 172 142 168 132 C165 124 164 116 160 110 C152 105 144 103 136 104 C128 107 121 116 117 123 C115 127 112 129 109 128 C114.5 128 115.5 131.5 111 133.5 C110 140 109 146 107.5 150 L112.3 152 L107.2 154 L111.6 157 L106 158.5 C105 164 104.8 168 104.6 171 L109.6 173 L104.6 175.5 C104.5 177 104.5 179 104.5 180 C106.5 183 108 186 106 189 L95 189 C93 189 92 186 95 184 C96.4 180 96.7 176 96.8 173 L92.3 171.5 L96.9 169.5 L92.8 167.5 L97 166 C97 164 97 163 97 162 C97 150 95 138 92 128 C89 122 86 116 84 110 C84 107 82 105 80 105 C82 103 82 101 79 100 C81 98 80 96 77 96 C78 93 76 91 74 91 C70 86 66 80 62 74 C60 70 58 66 56 60 Z\"/><\/clipPath>\n <clipPath id=\"gsHead\"><path d=\"M76 46 C76 40 75.5 34 74.8 30.4 C77 29.6 79.4 29.6 81.4 30.2 C79.2 28.4 76.6 27 73.8 26.6 C72 23.4 70.2 21.4 68 20 C70.6 18.8 73.6 18.8 76 19.6 C73.4 17.2 69.6 16.2 65.8 16.8 C63.2 16 60.4 15.6 58 15.6 C60.6 14 63.8 13.6 66.6 14 C63 12 58.6 12.4 55 14.2 C50.4 15.4 46.2 17.8 43 21.4 C36 25 26 31 19 37 C14 41 10 43 7 45 C3 47 3 53 7 55 C10 57 14 58 17 59 L15.2 66.5 L19.4 61.8 L19.8 70.6 L23.4 62.8 L25.4 72.6 L28.4 63.2 L30.6 70 L33 62.8 L35.6 67 L37.6 61.6 C44 61 50 62 56 61 C61 63 66 63 68 59 C72 57 76 52 76 46 Z\"/><\/clipPath>\n <clipPath id=\"gsEar\"><path d=\"M58 28 C64 24.5 74 25.5 78 31.5 C79 40 76 50 72.5 59 C70.8 63.5 69.6 67.5 68.6 72 C66.6 67.5 63.6 61.5 61.6 54 C59.6 46 57.4 37 58 28 Z\"/><\/clipPath>\n <linearGradient id=\"gsMuz\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"40\" x2=\"0\" y2=\"73\"><stop offset=\"0\" stop-color=\"#aab2b9\" stop-opacity=\"0\"/><stop offset=\".35\" stop-color=\"#aab2b9\" stop-opacity=\".85\"/><stop offset=\".72\" stop-color=\"#d3d7da\"/><stop offset=\"1\" stop-color=\"#f6f7f8\"/><\/linearGradient>\n <linearGradient id=\"gsEarG\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"28\" x2=\"0\" y2=\"72\"><stop offset=\"0\" stop-color=\"#272a2f\"/><stop offset=\".6\" stop-color=\"#3a3f45\"/><stop offset=\".8\" stop-color=\"#9aa2a9\"/><stop offset=\"1\" stop-color=\"#eef0f1\"/><\/linearGradient>\n <linearGradient id=\"gsTail\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"140\" x2=\"0\" y2=\"172\"><stop offset=\"0\" stop-color=\"#3a3f45\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#9aa2a9\"/><\/linearGradient>\n <filter id=\"gsBlur\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"2.4\"/><\/filter>\n <filter id=\"gsBlur2\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"3.5\"/><\/filter>\n<\/defs>\n<rect x=\"0\" y=\"0\" width=\"240\" height=\"200\" fill=\"#f4e3c4\"/>\n<ellipse cx=\"148\" cy=\"190\" rx=\"70\" ry=\"5\" fill=\"rgba(0,0,0,.3)\"/>\n<g class=\"bob\" stroke=\"#17191c\" stroke-width=\"1.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\n <g class=\"tail\"><path d=\"M188 94 C200 104 206 122 205 140 C204 152 206 162 212 168 C214 170 218 170 221 166 C217 167 213 163 211 157 C209 148 210 138 210 126 C210 112 204 100 194 92 Z\" fill=\"#3a3f45\"/><path d=\"M209 156 C211 162 215 166 220 166\" fill=\"none\" stroke=\"#9aa2a9\" stroke-width=\"1.6\"/><\/g>\n <path d=\"M112 120 C116 130 120 136 120 146 C120 156 118 166 118 176 C118 180 117 183 116 184 C114 186 113 189 116 189 L128 189 C130 189 130 186 128 184 C127 180 127 176 128 170 C128.5 164 129 160 129.5 156 L134.6 154 L129.9 151 L134.9 148 L130.6 146 C131 142 131.5 139 132 136 C133 126 126 116 118 112 Z\" fill=\"#25282c\"/>\n <path d=\"M150 104 C150 116 154 126 160 134 C168 144 174 152 176 162 C177 170 177 178 176 182 C174 185 174 189 177 189 L189 189 C191 189 191 186 189 184 C188 178 188 170 188 162 C188 158 188.2 155 188.5 152 L193.8 150 L188.6 147 L193.4 144 L187.6 142 C187 136 186 132 186 128 C186 112 178 98 166 96 C158 96 152 98 150 104 Z\" fill=\"#25282c\"/>\n <path d=\"M72 44 C80 56 86 68 96 76 C106 81 118 81 130 78 C144 73 160 72 174 79 C184 84 192 92 196 104 C199 109 201 113 199 116 C203 118 202 122 198 123 C201 126 199 130 194 130 C189 136 188 146 190.5 151 L195.8 152 L191.8 155.5 L198.2 157.5 L193.4 160 C194.8 166 194.6 170 194.5 172 L199.6 174 L194.5 176.5 C194.5 178.5 194.5 180 194.5 181 C197.5 183 200 186 198 189 L186 189 C184 189 183 186 186 184 C187 178 187 172 186.8 168 L182 166.5 L186.4 164 L180.8 161.5 L185 159.5 C182 152 172 142 168 132 C165 124 164 116 160 110 C152 105 144 103 136 104 C128 107 121 116 117 123 C115 127 112 129 109 128 C114.5 128 115.5 131.5 111 133.5 C110 140 109 146 107.5 150 L112.3 152 L107.2 154 L111.6 157 L106 158.5 C105 164 104.8 168 104.6 171 L109.6 173 L104.6 175.5 C104.5 177 104.5 179 104.5 180 C106.5 183 108 186 106 189 L95 189 C93 189 92 186 95 184 C96.4 180 96.7 176 96.8 173 L92.3 171.5 L96.9 169.5 L92.8 167.5 L97 166 C97 164 97 163 97 162 C97 150 95 138 92 128 C89 122 86 116 84 110 C84 107 82 105 80 105 C82 103 82 101 79 100 C81 98 80 96 77 96 C78 93 76 91 74 91 C70 86 66 80 62 74 C60 70 58 66 56 60 Z\" fill=\"#3a3f45\"/>\n <g clip-path=\"url(#gsBody)\" stroke=\"none\">\n  <path d=\"M84 112 C92 128 104 128 116 116 C128 106 146 102 160 110 C164 116 166 122 168 128 C160 118 146 112 132 114 C118 118 106 132 92 130 Z\" fill=\"#272a2f\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M106 132 C105 150 103 166 104 184\" fill=\"none\" stroke=\"#272a2f\" stroke-width=\"4\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M193 132 C190 146 194 158 196 168 C196 174 195 180 196 184\" fill=\"none\" stroke=\"#272a2f\" stroke-width=\"4\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M60 64 C66 76 72 86 78 92\" fill=\"none\" stroke=\"#272a2f\" stroke-width=\"6\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M80 58 C90 70 100 76 116 77 C134 76 150 70 170 76 C182 81 188 88 192 96 C176 84 160 80 146 81 C128 84 108 86 94 80 C88 74 84 68 80 60 Z\" fill=\"#4f555c\" filter=\"url(#gsBlur2)\"/>\n  <ellipse cx=\"86\" cy=\"104\" rx=\"5\" ry=\"10\" fill=\"#9aa2a9\" opacity=\".5\" filter=\"url(#gsBlur)\"/>\n  <path d=\"M97 136 C97 152 98 168 98 184\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"3\" opacity=\".7\" filter=\"url(#gsBlur)\"/><path d=\"M186 160 C187 170 187 178 187 184\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"2.6\" opacity=\".6\" filter=\"url(#gsBlur)\"/>\n <\/g>\n <path d=\"M170 92 C176 104 176 118 168 130\" fill=\"none\" stroke=\"#17191c\" stroke-width=\"1.4\"/>\n <path d=\"M178 98 C182 108 182 118 176 126\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"2.4\" opacity=\".55\"/>\n <path d=\"M106 112 C109 118 110 124 109 127\" fill=\"none\" stroke=\"#17191c\" stroke-width=\"1.4\"/>\n <path d=\"M118 96 C122 102 126 104 132 104\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"1.4\" opacity=\".5\"/>\n <path d=\"M98.5 185 L98.5 188.5 M102 185 L102 188.5 M189 185 L189 188.5 M192.5 185 L192.5 188.5\" stroke=\"#17191c\" stroke-width=\"1\"/>\n <path d=\"M85 63 C80 70 73 75 65 78 L67 83 C75 80 82 75 88 68 Z\" fill=\"#7a2234\"/>\n <circle cx=\"68\" cy=\"87\" r=\"3.4\" fill=\"#d9a441\"/><circle cx=\"68\" cy=\"87\" r=\"1.3\" fill=\"#a8761f\" stroke=\"none\"/>\n <g class=\"head\"><g transform=\"translate(72 58) scale(.9) translate(-72 -58)\">\n  <path d=\"M76 46 C76 40 75.5 34 74.8 30.4 C77 29.6 79.4 29.6 81.4 30.2 C79.2 28.4 76.6 27 73.8 26.6 C72 23.4 70.2 21.4 68 20 C70.6 18.8 73.6 18.8 76 19.6 C73.4 17.2 69.6 16.2 65.8 16.8 C63.2 16 60.4 15.6 58 15.6 C60.6 14 63.8 13.6 66.6 14 C63 12 58.6 12.4 55 14.2 C50.4 15.4 46.2 17.8 43 21.4 C36 25 26 31 19 37 C14 41 10 43 7 45 C3 47 3 53 7 55 C10 57 14 58 17 59 L15.2 66.5 L19.4 61.8 L19.8 70.6 L23.4 62.8 L25.4 72.6 L28.4 63.2 L30.6 70 L33 62.8 L35.6 67 L37.6 61.6 C44 61 50 62 56 61 C61 63 66 63 68 59 C72 57 76 52 76 46 Z\" fill=\"#3a3f45\"/>\n  <g clip-path=\"url(#gsHead)\" stroke=\"none\">\n   <path d=\"M2 44 C12 41 24 40 34 41 C44 42 52 48 58 56 C62 62 62 70 56 76 L10 76 L0 60 Z\" fill=\"url(#gsMuz)\" filter=\"url(#gsBlur)\"/>\n   <path d=\"M44 22 C50 18 60 18 68 22 C62 22 56 22 50 24 C47 24 45 23 44 22 Z\" fill=\"#4f555c\" filter=\"url(#gsBlur)\"/>\n   <path d=\"M60 50 C66 52 72 48 76 44 L80 70 L56 70 Z\" fill=\"#272a2f\" filter=\"url(#gsBlur)\"/>\n  <\/g>\n  <path d=\"M19.6 63 L19.8 67.5 M24.6 64 L25 69.5 M30.2 64 L30.5 67.8\" fill=\"none\" stroke=\"#9aa2a9\" stroke-width=\".9\" opacity=\".9\"/>\n  <path d=\"M46 21 C52 17.6 59 16.8 66 18.4 M50.5 22.8 C57 20.2 64 20.4 71 23.6 M57 25.2 C63 23.6 69 24.8 74 28.4\" fill=\"none\" stroke=\"#727b83\" stroke-width=\"1.1\" opacity=\".9\"/>\n  <path d=\"M9 52 C15 54.6 24 55 31 52.4\" fill=\"none\" stroke=\"#3a3f45\" stroke-width=\"1.3\"/>\n  <path d=\"M35.2 25.4 C37.4 22.4 42.6 21.8 46.2 24.2\" fill=\"none\" stroke=\"#8d959c\" stroke-width=\"1.7\" opacity=\".9\"/>\n  <g class=\"eye\" stroke=\"none\">\n   <ellipse cx=\"40.4\" cy=\"32.6\" rx=\"4.5\" ry=\"5.1\" fill=\"#1a120c\"/>\n   <ellipse cx=\"40.6\" cy=\"33.5\" rx=\"3\" ry=\"3.4\" fill=\"#3d2717\" opacity=\".8\"/>\n   <ellipse cx=\"40.6\" cy=\"33.6\" rx=\"1.7\" ry=\"1.9\" fill=\"#0b0705\"/>\n   <ellipse cx=\"42.1\" cy=\"30.7\" rx=\"1.8\" ry=\"1.6\" fill=\"#fff\"/><circle cx=\"38.9\" cy=\"35.2\" r=\".75\" fill=\"#fff\" opacity=\".8\"/>\n  <\/g>\n  <path d=\"M36 28.9 C38.2 26.9 42.6 26.9 44.9 29.1\" fill=\"none\" stroke=\"#17191c\" stroke-width=\"1\"/>\n  <path d=\"M3.5 47 C3.5 42.5 8 41 12 42.5 C15 44 15.5 48.5 12.5 50 C9 51.5 3.5 51 3.5 47 Z\" fill=\"#101113\"/>\n  <path d=\"M5.5 45 C6.5 43.6 8.8 43.3 10 44.2\" fill=\"none\" stroke=\"#7b8187\" stroke-width=\"1.2\"/>\n  <g class=\"ear\">\n   <path d=\"M58 28 C64 24.5 74 25.5 78 31.5 C79 40 76 50 72.5 59 C70.8 63.5 69.6 67.5 68.6 72 C66.6 67.5 63.6 61.5 61.6 54 C59.6 46 57.4 37 58 28 Z\" fill=\"url(#gsEarG)\"/>\n   <path d=\"M67.5 32 C68.5 40 68.6 48 68 56\" fill=\"none\" stroke=\"#4f555c\" stroke-width=\"1.6\" opacity=\".6\"/>\n  <\/g>\n <\/g><\/g>\n<\/g>\n<\/svg>"};
+const PEOPLE={james:{n:'James',c:'#2f5fa8',k:'james'},naomi:{n:'Naomi',c:'#7a3e9d',k:'naomi'}};
+const pic=(k,cls)=>`<span class="avw ${cls||''}">${AV[k]}</span>`;
 const PUBS=[["Black Lion","Leighton Buzzard",4.7],["The Dolphin","Stoke Hammond",4.7],["The Pilgrim","North Marston",4.7],["The Shoulder of Mutton","Little Horwood",4.7],["The Eight Belles","Bletchley",4.7],["The White Swan","Whitchurch",4.6],["The Crown","Granborough",4.6],["Rose & Crown","Wingrave",4.6],["The Nags Head","Winslow",4.6],["The Black Boy","Oving",4.5],["The Boot Inn","Soulbury",4.5],["The Old Red Lion","Great Brickhill",4.5],["The Golden Bell","Leighton Buzzard",4.5],["The Hare","Southcott",4.5],["The Bell","Hardwick",4.5],["The George","Winslow",4.5],["The Swan","Stewkley",4.5],["The Carpenters Arms","Stewkley",4.5],["The Betsey Wynne","Swanbourne",4.4],["The Ship Inn","Leighton Buzzard",4.4],["The Bell Hotel","Winslow",4.4],["The Unicorn","Cublington",4.4],["The White Horse","Linslade",4.4],["The Black Horse","Leighton Buzzard",4.4],["The Crooked Billet","Newton Longville",4.3],["Cock Inn","Wing",4.3],["The Bull and Butcher","Fenny Stratford",4.3],["Three Horseshoes","Drayton Parslow",4.3],["The Globe Inn","Leighton Buzzard",4.2],["The Grove Lock","Grove",4.2],["The Three Locks","Stoke Hammond",4.2],["The Buckingham Arms","Linslade",4.2],["The Green Man","Mursley",4.2],["The Picture House","Leighton Buzzard",4.1]];
 const STEPS=['Pub','James','Naomi','Together','Goose','Save'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -150,7 +274,7 @@ const setPass=v=>{try{v?localStorage.setItem('publog-pass',v):localStorage.remov
 const configured=()=>/^https:\/\/script\.google\.com\//.test(API_URL);
 async function api(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
 async function load(){if(!configured()){status('Setup needed: paste your Google Apps Script web app URL into API_URL near the bottom of index.html.');$('list').innerHTML='';return}
- try{const r=await fetch(API_URL+'?action=list');const j=await r.json();if(!j.ok)throw 0;visits=j.visits.map(v=>Object.assign({_id:v.id},v));loaded=true;status('');if(!$('resView').hidden)drawResults()}catch(e){status('Could not load saved visits. Check your connection, or that the Apps Script web app is deployed for Anyone.')}}
+ try{const r=await fetch(API_URL+'?action=list');const j=await r.json();if(!j.ok)throw 0;visits=j.visits.map(v=>Object.assign({_id:v.id},v));loaded=true;status('');if(!$('resView').hidden)drawResults();const dl=$('publist');if(dl)dl.innerHTML=allPubs().map(p=>`<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}catch(e){status('Could not load saved visits. Check your connection, or that the Apps Script web app is deployed for Anyone.')}}
 try{const s=JSON.parse(localStorage.getItem('publog-draft')||'null');if(s&&s.d){draft=Object.assign(blank(),s.d);step=Math.min(Math.max(+s.s||0,0),5)}}catch(e){}
 const keep=()=>{try{localStorage.setItem('publog-draft',JSON.stringify({d:draft,s:step}))}catch(e){}};
 
@@ -169,47 +293,53 @@ function rateRow(obj,key,label,dog){
   :WORDS.map((w,i)=>`<button type="button" class="opt" data-k="${key}" data-v="${i+1}" aria-pressed="${cur===i+1}" style="${cur===i+1?'background:'+WCOL[i]:''}">${w}</button>`).join('');
  return `<div class="q"><h3>${esc(label)}</h3><div class="opts" role="group" aria-label="${esc(label)}">${btns}${na}</div></div>`;
 }
+function allPubs(){const m=new Map(PUBS.map(p=>[p[0].toLowerCase(),p]));
+ for(const v of [...visits].sort((a,b)=>(a.savedAt||0)-(b.savedAt||0))){if(!v.pub)continue;const k=v.pub.toLowerCase(),o=m.get(k);m.set(k,[o?o[0]:v.pub,v.place||(o&&o[1])||'',v.google!=null?v.google:(o?o[2]:'')])}
+ return [...m.values()].sort((a,b)=>a[0].localeCompare(b[0]))}
+const SAY=['Where are we going?','Your turn, James!','Over to you, Naomi.','Price check, you two.','My turn! Did I get snacks?','Save it before the next round!'];
+function say(t){const b=$('bubble');if(b)b.textContent=t}
+function hop(){const d=$('dog');if(!d)return;d.classList.remove('hop');void d.getBoundingClientRect();d.classList.add('hop');setTimeout(()=>d.classList.remove('hop'),1700)}
 function drawSteps(){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<step?'done':''} ${i===step?'on':''}">${s}</li>`).join('')}
 function target(){return [null,draft.james,draft.naomi,draft.joint,draft.goose][step]}
 function drawForm(){
- drawSteps();let h='';
+ drawSteps();say(SAY[step]);let h='';
  if(step===0){
-  h=`<h2>Which pub?</h2><p class="sub">Start typing to pick from the list, or enter a new one.</p>
+  h=`<h2>Which pub?</h2><p class="sub">Pick from the list, or type a new pub to add it.</p>
   <label class="f" for="pub">Pub name</label><input class="in" id="pub" list="publist" autocomplete="off" value="${esc(draft.pub)}">
-  <datalist id="publist">${PUBS.map(p=>`<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}</datalist>
+  <datalist id="publist">${allPubs().map(p=>`<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}</datalist>
   <div class="row2"><div><label class="f" for="place">Location</label><input class="in" id="place" value="${esc(draft.place)}"></div>
   <div><label class="f" for="google">Google rating</label><input class="in" id="google" inputmode="decimal" value="${esc(draft.google)}"></div>
   <div><label class="f" for="date">Date of visit</label><input class="in" id="date" type="date" value="${esc(draft.date)}"></div></div>
-  <p class="hint" id="found"></p>`;
+  <p class="hint" id="found"></p>${getPass()?'':`<label class="f" for="pass">Passcode</label><input class="in" id="pass" type="password" autocomplete="current-password" style="max-width:260px"><p class="hint">Needed to save visits. Asked once on this phone.</p>`}`;
  }else if(step===1||step===2){
   const who=step===1?PEOPLE.james:PEOPLE.naomi,o=target();
   h=`<div class="who"><span class="badge" style="background:${who.c}">${who.n[0]}</span><div><h2>${who.n}</h2><p class="sub">${esc(draft.pub||'This pub')}. Tap a rating, or Doesn't apply. Tap again to clear.</p></div></div>
   ${CATS.map(([k,l])=>rateRow(o,k,l)).join('')}
   <label class="f" for="pnote">Notes (optional)</label><textarea class="in" id="pnote" placeholder="What made it popular or not for you?">${esc(o.note)}</textarea>`;
  }else if(step===3){
-  h=`<div class="who"><span class="badge" style="background:var(--claret2)">J+N</span><div><h2>Together</h2><p class="sub">One answer for both of you.</p></div></div>${JOINT.map(([k,l])=>rateRow(draft.joint,k,l)).join('')}`;
+  h=`<div class="who"><span class="badge" style="background:var(--claret2);font-size:17px">J+N</span><div><h2>Together</h2><p class="sub">One answer for both of you.</p></div></div>${JOINT.map(([k,l])=>rateRow(draft.joint,k,l)).join('')}`;
  }else if(step===4){
-  h=`<div class="who"><span class="badge" style="background:#b0731f">G</span><div><h2>Goose</h2><p class="sub">Goose's own questionnaire, rated 1 to 5.</p></div></div>${GOOSE.map(([k,l])=>rateRow(draft.goose,k,l,true)).join('')}`;
+  h=`<div class="who"><span class="badge" style="--bc:#b0731f;background:none">${pic('goose')}</span><div><h2>Goose</h2><p class="sub">Goose's own questionnaire, rated 1 to 5.</p></div></div>${GOOSE.map(([k,l])=>rateRow(draft.goose,k,l,true)).join('')}`;
  }else{
   const s=scores(draft);
   h=`<h2>Ready to save</h2><p class="sub">${esc(draft.pub)}${draft.place?' in '+esc(draft.place):''}, ${esc(fmtDate(draft.date))}</p>
   <div class="sum"><div><b>${f1(s.overall)}</b><span>Overall score</span></div><div><b>${f1(s.j)}</b><span>James</span></div><div><b>${f1(s.n)}</b><span>Naomi</span></div><div><b>${f1(s.t)}</b><span>Together</span></div><div><b>${f1(s.g)}</b><span>Goose</span></div></div>
-  <p class="hint">Overall is the average of James, Naomi and Together. Goose's score is shown alongside.</p>${getPass()?'':`<label class="f" for="pass">Passcode</label><input class="in" id="pass" type="password" autocomplete="current-password" style="max-width:260px"><p class="hint">Asked once on this device.</p>`}<p id="saveMsg"></p>`;
+  <p class="hint">Overall is the average of James, Naomi and Together. Goose's score is shown alongside.</p><p id="saveMsg"></p>`;
  }
  h+=`<div class="nav"><span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn ghost" id="back" ${step===0?'disabled':''}>Back</button><button type="button" class="btn ghost" id="reset">Start over</button></span>${step<5?`<button type="button" class="btn" id="next">Next</button>`:`<button type="button" class="btn" id="save">Save visit</button>`}</div>`;
  $('form').innerHTML=h;
  if(step===0)lookup(false);
 }
 function fmtDate(d){if(!d)return 'no date';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
-function lookup(fill){const p=PUBS.find(x=>x[0].toLowerCase()===draft.pub.trim().toLowerCase());const f=$('found');if(!f)return;
- if(p){if(fill){draft.place=p[1];draft.google=String(p[2]);$('place').value=p[1];$('google').value=p[2];keep()}f.textContent=`Found ${p[0]} in ${p[1]}, ${p[2]} stars on Google.`}else f.textContent=draft.pub?'Not in the list: fill in the location and rating yourself.':''}
+function lookup(fill){const p=allPubs().find(x=>x[0].toLowerCase()===draft.pub.trim().toLowerCase());const f=$('found');if(!f)return;
+ if(p){if(fill){draft.place=p[1];draft.google=String(p[2]);$('place').value=p[1];$('google').value=p[2];keep()}f.textContent=`Found ${p[0]}${p[1]?' in '+p[1]:''}${p[2]!==''&&p[2]!=null?', '+p[2]+' stars on Google':''}.`}else f.textContent=draft.pub?'A new pub. Add its location and Google rating, and it joins the list once you save.':''}
 
 $('form').addEventListener('click',e=>{
  const o=e.target.closest('.opt');
  if(o){const t=target(),k=o.dataset.k,v=bv(o);t[k]=t[k]===v?undefined:v;keep();
   o.parentElement.querySelectorAll('.opt').forEach(b=>{const on=t[k]===bv(b);b.setAttribute('aria-pressed',on);b.style.background=on?vcol(bv(b)):''});return}
  if(e.target.id==='back'){step--;keep();drawForm();window.scrollTo(0,0)}
- if(e.target.id==='next'){if(step===0&&!draft.pub.trim()){$('found').innerHTML='<span class="err">Add the pub name first.</span>';$('pub').focus();return}step++;keep();drawForm();window.scrollTo(0,0)}
+ if(e.target.id==='next'){const pi=$('pass');if(step===0&&pi){if(!pi.value.trim()){$('found').innerHTML='<span class="err">Enter the passcode to continue.</span>';pi.focus();return}setPass(pi.value.trim())}if(step===0&&!draft.pub.trim()){$('found').innerHTML='<span class="err">Add the pub name first.</span>';$('pub').focus();return}step++;keep();drawForm();window.scrollTo(0,0)}
  if(e.target.id==='save')save();
  if(e.target.id==='reset'){draft=blank();step=0;saving=false;keep();drawForm();window.scrollTo(0,0)}
 });
@@ -224,16 +354,15 @@ $('form').addEventListener('input',e=>{const id=e.target.id;
 async function save(){
  const m=$('saveMsg');if(saving)return;
  if(!configured()){m.innerHTML='<span class="err">Setup needed: the page has no Apps Script URL yet.</span>';return}
- const pi=$('pass');if(pi){if(!pi.value.trim()){m.innerHTML='<span class="err">Enter the passcode.</span>';pi.focus();return}setPass(pi.value.trim())}
- saving=true;$('save').disabled=true;m.textContent='Saving…';
+  saving=true;$('save').disabled=true;m.textContent='Saving…';
  const id='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  const g=parseFloat(String(draft.google).replace(',','.'));
  const clean=o=>{const r={};for(const k in o)if(o[k]!==undefined&&o[k]!=='')r[k]=o[k];return r};
  const doc={id,pub:draft.pub.trim(),place:draft.place.trim(),google:isNaN(g)?null:g,date:draft.date||null,james:clean(draft.james),naomi:clean(draft.naomi),joint:clean(draft.joint),goose:clean(draft.goose),savedAt:Date.now()};
  try{const r=await api({action:'add',pass:getPass(),visit:doc});
-  if(r.error==='passcode'){setPass('');saving=false;drawForm();$('saveMsg').innerHTML='<span class="err">Wrong passcode. Try again.</span>';return}
+  if(r.error==='passcode'){setPass('');saving=false;$('save').disabled=false;m.innerHTML='<span class="err">Wrong passcode. Nothing is lost: go Back to the first step, re-enter it there, then return here and save.</span>';return}
   if(!r.ok)throw 0;
-  draft=blank();step=0;keep();saving=false;drawForm();await load();location.hash='results'}
+  draft=blank();step=0;keep();saving=false;drawForm();await load();location.hash='results';say('Logged! Same again?');hop()}
  catch(err){saving=false;$('save').disabled=false;m.innerHTML='<span class="err">That didn\'t save. Check your connection and try again.</span>'}
 }
 
@@ -248,8 +377,8 @@ function drawResults(){
  $('best').innerHTML=picks.map(([l,fn])=>{const b=bestOf(fn);return b?`<div><span>Best ${l.toLowerCase()}</span><b>${esc(b.r.v.pub)}</b><i>${f1(b.x)}</i></div>`:''}).join('');
  $('list').innerHTML=rows.map((r,i)=>{const v=r.v,s=r.s,id=esc(v._id);
   const notes=['james','naomi'].filter(p=>v[p]?.note).map(p=>`<p><b>${PEOPLE[p].n}:</b> ${esc(v[p].note)}</p>`).join('');
-  return `<article class="visit"><div class="vh"><div class="rank">${i+1}</div><div><h3>${esc(v.pub)}</h3><div class="meta">${esc(v.place||'')}${v.place?' · ':''}${esc(fmtDate(v.date))}${v.google!=null?' · '+esc(v.google)+' ★ Google':''}</div></div><div class="big"><b>${f1(s.overall)}</b><span>out of 5</span></div></div>
-  <div class="bars">${bar('James',s.j,PEOPLE.james.c,5)}${bar('Naomi',s.n,PEOPLE.naomi.c,5)}${bar('Together',s.t,'var(--claret2)',5)}${bar('Goose',s.g,'#b0731f',5)}</div>
+  return `<article class="visit r${i+1}" style="animation-delay:${Math.min(i,8)*40}ms"><div class="vh"><div class="rank">${i+1}</div><div><h3>${esc(v.pub)}</h3><div class="meta">${esc(v.place||'')}${v.place?' · ':''}${esc(fmtDate(v.date))}${v.google!=null?' · '+esc(v.google)+' ★ Google':''}</div></div><div class="big"><b>${f1(s.overall)}</b><span>out of 5</span></div></div>
+  <div class="bars">${bar('James',s.j,PEOPLE.james.c,5)}${bar('Naomi',s.n,PEOPLE.naomi.c,5)}${bar('Together',s.t,'var(--claret2)',5)}${bar(pic('goose','av')+'Goose',s.g,'#b0731f',5)}</div>
   <details><summary>Compare answers</summary><div class="scroll"><table><thead><tr><th>Question</th><th>James</th><th>Naomi</th></tr></thead><tbody>
   ${CATS.map(([k,l])=>`<tr><td>${l}</td><td>${wtag(v.james?.[k])}</td><td>${wtag(v.naomi?.[k])}</td></tr>`).join('')}
   ${JOINT.map(([k,l])=>`<tr><td>${l} (together)</td><td colspan="2">${wtag(v.joint?.[k])}</td></tr>`).join('')}
@@ -265,10 +394,23 @@ $('list').addEventListener('click',async e=>{const t=e.target;
 function openD(id){const b=[...document.querySelectorAll('[data-ask],[data-del]')].find(x=>(x.dataset.ask||x.dataset.del)===id);b?.closest('details')?.setAttribute('open','')}
 function status(t){const s=$('status');s.hidden=!t;s.textContent=t||''}
 
-function route(){const r=location.hash==='#results'?'results':'new';$('newView').hidden=r!=='new';$('resView').hidden=r!=='results';
- $('tabNew').toggleAttribute('aria-current',r==='new');$('tabRes').toggleAttribute('aria-current',r==='results');if(r==='new')$('tabNew').setAttribute('aria-current','page');else $('tabRes').setAttribute('aria-current','page');
- if(r==='results'&&loaded)drawResults()}
+function route(){const h=location.hash,r=h==='#results'?'results':h==='#pick'?'pick':'new';$('newView').hidden=r!=='new';$('resView').hidden=r!=='results';$('pickView').hidden=r!=='pick';
+ [['tabNew','new'],['tabRes','results'],['tabPick','pick']].forEach(([id,k])=>{if(r===k)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current')});
+ if(r==='results'){say('Here\'s the league table.');if(loaded)drawResults()}else if(r==='pick')say(picked?'How about '+picked[0]+'?':'Leave it to me!');else say(SAY[step])}
+let picked=null,rolling=false;
+function visitedInfo(name){const vs=visits.filter(v=>(v.pub||'').toLowerCase()===name.toLowerCase());if(!vs.length)return null;const sc=vs.map(v=>scores(v).overall).filter(x=>x!=null);return{n:vs.length,avg:sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null}}
+function showPick(p,final){$('pickName').textContent=p[0];const bits=[];if(p[1])bits.push(p[1]);if(p[2]!==''&&p[2]!=null)bits.push(p[2]+' ★ Google');$('pickMeta').textContent=bits.join(' · ');
+ const slot=$('slot');slot.querySelector('.tag')?.remove();if(final){const vi=visitedInfo(p[0]);const t=document.createElement('span');t.className='tag';t.textContent=vi?('Been '+vi.n+(vi.n>1?' times':' time')+(vi.avg!=null?' · scored '+vi.avg.toFixed(1):'')):'Not been yet';slot.appendChild(t)}}
+function roll(){if(rolling)return;let pool=allPubs();if($('pickNew').checked){const seen=new Set(visits.map(v=>(v.pub||'').toLowerCase()));pool=pool.filter(p=>!seen.has(p[0].toLowerCase()))}
+ if(!pool.length){$('pickName').textContent='You\'ve been everywhere!';$('pickMeta').textContent='Untick the box to pick from all the pubs.';$('slot').querySelector('.tag')?.remove();$('pickLog').hidden=true;return}
+ let choice=pool[Math.floor(Math.random()*pool.length)];if(pool.length>1&&picked)for(let i=0;i<6&&choice[0]===picked[0];i++)choice=pool[Math.floor(Math.random()*pool.length)];
+ const slot=$('slot'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;rolling=true;$('roll').disabled=true;$('pickLog').hidden=true;say('Hmm, let me sniff one out…');
+ const finish=()=>{slot.classList.remove('spin');showPick(choice,true);slot.classList.remove('land');void slot.offsetWidth;slot.classList.add('land');picked=choice;rolling=false;$('roll').disabled=false;$('roll').textContent='Reroll';$('pickLog').hidden=false;say('How about '+choice[0]+'?');hop()};
+ if(reduce){finish();return}slot.classList.add('spin');let n=0;const steps=14;const tick=()=>{n++;if(n>=steps){finish();return}showPick(pool[Math.floor(Math.random()*pool.length)],false);setTimeout(tick,50+n*12)};tick()}
+$('roll').addEventListener('click',roll);
+$('pickLog').addEventListener('click',()=>{if(!picked)return;draft=blank();draft.pub=picked[0];draft.place=picked[1]||'';draft.google=picked[2]!=null?String(picked[2]):'';step=0;keep();drawForm();location.hash='new'});
 window.addEventListener('hashchange',route);
+$('dog').addEventListener('click',()=>{hop();say(['Woof!','Is that a crisp?','Walkies after this?','Good pub, this.'][Math.floor(Math.random()*4)])});
 drawForm();route();
 $('list').innerHTML='<div class="empty">Loading your visits…</div>';
 
