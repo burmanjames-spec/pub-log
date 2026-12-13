@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pub log</title>
+<meta name="description" content="A pub rating questionnaire and scoreboard. Two people and a dog rate each pub visit step by step on food, drink, service, atmosphere, garden, price and more, and every visit is saved to a shared log. The results view ranks pubs as a leaderboard with score bars and side-by-side comparisons. Like a pub crawl scorecard or a restaurant review diary.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#16100f);--panel:light-dark(#fff,#221817);--ink:light-dark(#21181a,#f3ece6);--mute:light-dark(#6b5f5c,#b4a7a2);--line:light-dark(#e3dcd5,#3a2c2a);--claret:#5c1726;--claret2:light-dark(#7a2234,#9b3247);--brass:#d9a441;--brassink:light-dark(#8a5d0c,#e8bc66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--claret);color:#fff;padding:22px 0 0}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{flex:none}
+.top h1{font-size:clamp(32px,6vw,46px);color:#fff}
+.top p{margin:4px 0 0;color:#f0d9c4;font-size:15px}
+.tabs{display:flex;gap:4px}
+.tabs a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:10px 10px 0 0;color:#f6e6d6;text-decoration:none;font-weight:600}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+</style>
+<header class="top">
+ <div class="wrap">
+  <div class="brand">
+   <svg width="64" height="70" viewBox="0 0 64 70" aria-hidden="true"><rect x="6" y="2" width="52" height="4" rx="2" fill="#d9a441"/><path d="M14 6v8M50 6v8" stroke="#d9a441" stroke-width="3"/><rect x="6" y="14" width="52" height="54" rx="6" fill="#d9a441"/><rect x="11" y="19" width="42" height="44" rx="4" fill="#5c1726"/><path d="M22 30h17v22a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4z" fill="#f3d27a"/><path d="M22 30h17v5H22z" fill="#fff"/><path d="M39 35h3a4 4 0 0 1 0 12h-3" fill="none" stroke="#f3d27a" stroke-width="3"/></svg>
+   <div><h1>Pub log</h1><p>James, Naomi and Goose rate the pubs around Stewkley</p></div>
+  </div>
+  <nav class="tabs"><a href="#new" id="tabNew">New visit</a><a href="#results" id="tabRes">Scoreboard</a></nav>
+ </div>
+</header>
+
+<style>
+main{padding:22px 0 60px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;color:var(--mute);margin-bottom:16px}
+.steps{display:flex;gap:6px;margin:0 0 18px;padding:0;list-style:none}
+.steps li{flex:1 1 0;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
+.steps li::before{content:"";height:6px;border-radius:3px;background:var(--line)}
+.steps li.done::before{background:var(--brass)}
+.steps li.on{color:var(--ink);font-weight:600}
+.steps li.on::before{background:var(--claret2)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h2{font-size:30px;margin-bottom:4px}
+.who{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.who .badge{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-family:"Alfa Slab One",serif;font-size:20px;color:#fff;flex:none}
+.sub{color:var(--mute);margin:0}
+label.f{display:block;font-weight:600;margin:14px 0 6px}
+.in{width:100%;min-height:46px;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea.in{min-height:84px;resize:vertical}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 14px}
+.q{padding:14px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.q h3{font-family:"Work Sans",sans-serif;font-weight:700;font-size:17px;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-weight:500}
+.opt[aria-pressed=true]{border-color:transparent;color:#21181a;font-weight:700}
+.paw{width:52px;padding:0}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.btn{min-height:48px;padding:0 22px;border-radius:12px;border:0;font-weight:700;background:var(--claret2);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.hint{font-size:14px;color:var(--mute);margin-top:6px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:14px 0}
+.sum div{background:var(--bg);border-radius:12px;padding:12px}
+.sum b{display:block;font-family:"Alfa Slab One",serif;font-size:30px;font-weight:400}
+.sum span{font-size:14px;color:var(--mute)}
+.err{color:#c0392b;font-weight:600}
+</style>
+<main class="wrap">
+ <div id="status" class="note" hidden></div>
+ <section id="newView">
+  <ol class="steps" id="steps"></ol>
+  <div class="card" id="form"></div>
+ </section>
+
+<style>
+.board-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:14px}
+.board-h h2{font-size:clamp(28px,5vw,40px)}
+.best{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:0 0 22px}
+.best div{background:var(--claret);color:#fff;border-radius:12px;padding:12px 14px}
+.best span{display:block;font-size:13px;color:#f0d9c4}
+.best b{display:block;font-weight:700;line-height:1.25;margin-top:2px}
+.best i{font-style:normal;color:var(--brass);font-weight:700}
+.visit{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px}
+.vh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.rank{font-family:"Alfa Slab One",serif;font-size:28px;color:var(--brassink);width:42px;text-align:center}
+.vh h3{font-family:"Work Sans",sans-serif;font-weight:700;font-size:19px;line-height:1.25}
+.meta{font-size:14px;color:var(--mute)}
+.big{text-align:right}
+.big b{font-family:"Alfa Slab One",serif;font-size:36px;font-weight:400;line-height:1}
+.big span{display:block;font-size:13px;color:var(--mute)}
+.bars{display:grid;gap:7px;margin-top:14px}
+.bar{display:grid;grid-template-columns:90px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
+.track{height:12px;border-radius:6px;background:var(--bg);overflow:hidden}
+.fill{height:100%;border-radius:6px}
+.bar em{font-style:normal;font-weight:700;text-align:right}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:13px}
+.w{display:inline-block;padding:2px 10px;border-radius:12px;color:#21181a;font-size:13px;font-weight:600}
+.notes p{margin:8px 0 0}
+.del{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.del button{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-weight:600}
+.del .danger{background:#b3261e;color:#fff;border-color:#b3261e}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+@media(max-width:560px){.vh{grid-template-columns:auto minmax(0,1fr)}.big{grid-column:1/-1;text-align:left;display:flex;gap:8px;align-items:baseline}.bar{grid-template-columns:72px minmax(0,1fr) 34px}}
+</style>
+ <section id="resView" hidden>
+  <div class="board-h"><h2 id="boardTitle">Scoreboard</h2><span class="meta" id="boardMeta"></span></div>
+  <div class="best" id="best"></div>
+  <div id="list"></div>
+ </section>
+</main>
+
+<script>
+{
+// Paste your Google Apps Script web app URL between the quotes:
+const API_URL='PASTE_YOUR_WEB_APP_URL_HERE';
+const WORDS=['Bad','Fine','Good','Great','Excellent'];
+const WCOL=['#f4a8a2','#f7c48f','#f2dc7d','#9ad9cf','#9fd69a'];
+const CATS=[['food','Food'],['drink','Drink'],['service','Service'],['atmosphere','Atmosphere'],['garden','Garden'],['popular','Popular for me']];
+const JOINT=[['price','Price'],['location','Location']];
+const GOOSE=[['water','Water and snacks for me'],['friendly','Good space for me'],['liked','People liked me']];
+const PEOPLE={james:{n:'James',c:'#2f5fa8'},naomi:{n:'Naomi',c:'#7a3e9d'}};
+const PUBS=[["Black Lion","Leighton Buzzard",4.7],["The Dolphin","Stoke Hammond",4.7],["The Pilgrim","North Marston",4.7],["The Shoulder of Mutton","Little Horwood",4.7],["The Eight Belles","Bletchley",4.7],["The White Swan","Whitchurch",4.6],["The Crown","Granborough",4.6],["Rose & Crown","Wingrave",4.6],["The Nags Head","Winslow",4.6],["The Black Boy","Oving",4.5],["The Boot Inn","Soulbury",4.5],["The Old Red Lion","Great Brickhill",4.5],["The Golden Bell","Leighton Buzzard",4.5],["The Hare","Southcott",4.5],["The Bell","Hardwick",4.5],["The George","Winslow",4.5],["The Swan","Stewkley",4.5],["The Carpenters Arms","Stewkley",4.5],["The Betsey Wynne","Swanbourne",4.4],["The Ship Inn","Leighton Buzzard",4.4],["The Bell Hotel","Winslow",4.4],["The Unicorn","Cublington",4.4],["The White Horse","Linslade",4.4],["The Black Horse","Leighton Buzzard",4.4],["The Crooked Billet","Newton Longville",4.3],["Cock Inn","Wing",4.3],["The Bull and Butcher","Fenny Stratford",4.3],["Three Horseshoes","Drayton Parslow",4.3],["The Globe Inn","Leighton Buzzard",4.2],["The Grove Lock","Grove",4.2],["The Three Locks","Stoke Hammond",4.2],["The Buckingham Arms","Linslade",4.2],["The Green Man","Mursley",4.2],["The Picture House","Leighton Buzzard",4.1]];
+const STEPS=['Pub','James','Naomi','Together','Goose','Save'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const blank=()=>({pub:'',place:'',google:'',date:today(),james:{note:''},naomi:{note:''},joint:{},goose:{}});
+let draft=blank(),step=0,visits=[],confirmId=null,saving=false,loaded=false;
+const getPass=()=>{try{return localStorage.getItem('publog-pass')||''}catch(e){return ''}};
+const setPass=v=>{try{v?localStorage.setItem('publog-pass',v):localStorage.removeItem('publog-pass')}catch(e){}};
+const configured=()=>/^https:\/\/script\.google\.com\//.test(API_URL);
+async function api(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+async function load(){if(!configured()){status('Setup needed: paste your Google Apps Script web app URL into API_URL near the bottom of index.html.');$('list').innerHTML='';return}
+ try{const r=await fetch(API_URL+'?action=list');const j=await r.json();if(!j.ok)throw 0;visits=j.visits.map(v=>Object.assign({_id:v.id},v));loaded=true;status('');if(!$('resView').hidden)drawResults()}catch(e){status('Could not load saved visits. Check your connection, or that the Apps Script web app is deployed for Anyone.')}}
+try{const s=JSON.parse(localStorage.getItem('publog-draft')||'null');if(s&&s.d){draft=Object.assign(blank(),s.d);step=Math.min(Math.max(+s.s||0,0),5)}}catch(e){}
+const keep=()=>{try{localStorage.setItem('publog-draft',JSON.stringify({d:draft,s:step}))}catch(e){}};
+
+const avg=a=>{const n=a.filter(v=>typeof v==='number');return n.length?n.reduce((x,y)=>x+y,0)/n.length:null};
+const personScore=p=>avg(CATS.map(([k])=>p&&p[k]));
+function scores(v){const j=personScore(v.james),n=personScore(v.naomi),t=avg(JOINT.map(([k])=>v.joint&&v.joint[k])),g=avg(GOOSE.map(([k])=>v.goose&&v.goose[k]));return{j,n,t,g,overall:avg([j,n,t])}}
+const f1=x=>x==null?'–':x.toFixed(1);
+
+const NA='#d8d2cc';
+const bv=b=>b.dataset.v==='na'?'na':+b.dataset.v;
+const vcol=v=>v==='na'?NA:WCOL[v-1];
+function rateRow(obj,key,label,dog){
+ const cur=obj[key];
+ const na=`<button type="button" class="opt" data-k="${key}" data-v="na" aria-pressed="${cur==='na'}" style="${cur==='na'?'background:'+NA:''}">Doesn't apply</button>`;
+ const btns=dog?[1,2,3,4,5].map(i=>`<button type="button" class="opt paw" data-k="${key}" data-v="${i}" aria-pressed="${cur===i}" style="${cur===i?'background:'+WCOL[i-1]:''}" aria-label="${i} out of 5">${i}</button>`).join('')
+  :WORDS.map((w,i)=>`<button type="button" class="opt" data-k="${key}" data-v="${i+1}" aria-pressed="${cur===i+1}" style="${cur===i+1?'background:'+WCOL[i]:''}">${w}</button>`).join('');
+ return `<div class="q"><h3>${esc(label)}</h3><div class="opts" role="group" aria-label="${esc(label)}">${btns}${na}</div></div>`;
+}
+function drawSteps(){$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<step?'done':''} ${i===step?'on':''}">${s}</li>`).join('')}
+function target(){return [null,draft.james,draft.naomi,draft.joint,draft.goose][step]}
+function drawForm(){
+ drawSteps();let h='';
+ if(step===0){
+  h=`<h2>Which pub?</h2><p class="sub">Start typing to pick from the list, or enter a new one.</p>
+  <label class="f" for="pub">Pub name</label><input class="in" id="pub" list="publist" autocomplete="off" value="${esc(draft.pub)}">
+  <datalist id="publist">${PUBS.map(p=>`<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}</datalist>
+  <div class="row2"><div><label class="f" for="place">Location</label><input class="in" id="place" value="${esc(draft.place)}"></div>
+  <div><label class="f" for="google">Google rating</label><input class="in" id="google" inputmode="decimal" value="${esc(draft.google)}"></div>
+  <div><label class="f" for="date">Date of visit</label><input class="in" id="date" type="date" value="${esc(draft.date)}"></div></div>
+  <p class="hint" id="found"></p>`;
+ }else if(step===1||step===2){
+  const who=step===1?PEOPLE.james:PEOPLE.naomi,o=target();
+  h=`<div class="who"><span class="badge" style="background:${who.c}">${who.n[0]}</span><div><h2>${who.n}</h2><p class="sub">${esc(draft.pub||'This pub')}. Tap a rating, or Doesn't apply. Tap again to clear.</p></div></div>
+  ${CATS.map(([k,l])=>rateRow(o,k,l)).join('')}
+  <label class="f" for="pnote">Notes (optional)</label><textarea class="in" id="pnote" placeholder="What made it popular or not for you?">${esc(o.note)}</textarea>`;
+ }else if(step===3){
+  h=`<div class="who"><span class="badge" style="background:var(--claret2)">J+N</span><div><h2>Together</h2><p class="sub">One answer for both of you.</p></div></div>${JOINT.map(([k,l])=>rateRow(draft.joint,k,l)).join('')}`;
+ }else if(step===4){
+  h=`<div class="who"><span class="badge" style="background:#b0731f">G</span><div><h2>Goose</h2><p class="sub">Goose's own questionnaire, rated 1 to 5.</p></div></div>${GOOSE.map(([k,l])=>rateRow(draft.goose,k,l,true)).join('')}`;
+ }else{
+  const s=scores(draft);
+  h=`<h2>Ready to save</h2><p class="sub">${esc(draft.pub)}${draft.place?' in '+esc(draft.place):''}, ${esc(fmtDate(draft.date))}</p>
+  <div class="sum"><div><b>${f1(s.overall)}</b><span>Overall score</span></div><div><b>${f1(s.j)}</b><span>James</span></div><div><b>${f1(s.n)}</b><span>Naomi</span></div><div><b>${f1(s.t)}</b><span>Together</span></div><div><b>${f1(s.g)}</b><span>Goose</span></div></div>
+  <p class="hint">Overall is the average of James, Naomi and Together. Goose's score is shown alongside.</p>${getPass()?'':`<label class="f" for="pass">Passcode</label><input class="in" id="pass" type="password" autocomplete="current-password" style="max-width:260px"><p class="hint">Asked once on this device.</p>`}<p id="saveMsg"></p>`;
+ }
+ h+=`<div class="nav"><span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn ghost" id="back" ${step===0?'disabled':''}>Back</button><button type="button" class="btn ghost" id="reset">Start over</button></span>${step<5?`<button type="button" class="btn" id="next">Next</button>`:`<button type="button" class="btn" id="save">Save visit</button>`}</div>`;
+ $('form').innerHTML=h;
+ if(step===0)lookup(false);
+}
+function fmtDate(d){if(!d)return 'no date';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+function lookup(fill){const p=PUBS.find(x=>x[0].toLowerCase()===draft.pub.trim().toLowerCase());const f=$('found');if(!f)return;
+ if(p){if(fill){draft.place=p[1];draft.google=String(p[2]);$('place').value=p[1];$('google').value=p[2];keep()}f.textContent=`Found ${p[0]} in ${p[1]}, ${p[2]} stars on Google.`}else f.textContent=draft.pub?'Not in the list: fill in the location and rating yourself.':''}
+
+$('form').addEventListener('click',e=>{
+ const o=e.target.closest('.opt');
+ if(o){const t=target(),k=o.dataset.k,v=bv(o);t[k]=t[k]===v?undefined:v;keep();
+  o.parentElement.querySelectorAll('.opt').forEach(b=>{const on=t[k]===bv(b);b.setAttribute('aria-pressed',on);b.style.background=on?vcol(bv(b)):''});return}
+ if(e.target.id==='back'){step--;keep();drawForm();window.scrollTo(0,0)}
+ if(e.target.id==='next'){if(step===0&&!draft.pub.trim()){$('found').innerHTML='<span class="err">Add the pub name first.</span>';$('pub').focus();return}step++;keep();drawForm();window.scrollTo(0,0)}
+ if(e.target.id==='save')save();
+ if(e.target.id==='reset'){draft=blank();step=0;saving=false;keep();drawForm();window.scrollTo(0,0)}
+});
+$('form').addEventListener('input',e=>{const id=e.target.id;
+ if(id==='pub'){draft.pub=e.target.value;lookup(true)}
+ else if(id==='place')draft.place=e.target.value;
+ else if(id==='google')draft.google=e.target.value;
+ else if(id==='date')draft.date=e.target.value;
+ else if(id==='pnote')target().note=e.target.value;
+ keep();});
+
+async function save(){
+ const m=$('saveMsg');if(saving)return;
+ if(!configured()){m.innerHTML='<span class="err">Setup needed: the page has no Apps Script URL yet.</span>';return}
+ const pi=$('pass');if(pi){if(!pi.value.trim()){m.innerHTML='<span class="err">Enter the passcode.</span>';pi.focus();return}setPass(pi.value.trim())}
+ saving=true;$('save').disabled=true;m.textContent='Saving…';
+ const id='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const g=parseFloat(String(draft.google).replace(',','.'));
+ const clean=o=>{const r={};for(const k in o)if(o[k]!==undefined&&o[k]!=='')r[k]=o[k];return r};
+ const doc={id,pub:draft.pub.trim(),place:draft.place.trim(),google:isNaN(g)?null:g,date:draft.date||null,james:clean(draft.james),naomi:clean(draft.naomi),joint:clean(draft.joint),goose:clean(draft.goose),savedAt:Date.now()};
+ try{const r=await api({action:'add',pass:getPass(),visit:doc});
+  if(r.error==='passcode'){setPass('');saving=false;drawForm();$('saveMsg').innerHTML='<span class="err">Wrong passcode. Try again.</span>';return}
+  if(!r.ok)throw 0;
+  draft=blank();step=0;keep();saving=false;drawForm();await load();location.hash='results'}
+ catch(err){saving=false;$('save').disabled=false;m.innerHTML='<span class="err">That didn\'t save. Check your connection and try again.</span>'}
+}
+
+function bar(label,val,color,max){const p=val==null?0:val/max*100;return `<div class="bar"><span>${label}</span><div class="track"><div class="fill" style="width:${p}%;background:${color}"></div></div><em>${f1(val)}</em></div>`}
+const wtag=v=>v==='na'?`<span class="w" style="background:#d8d2cc">Doesn't apply</span>`:v?`<span class="w" style="background:${WCOL[v-1]}">${WORDS[v-1]}</span>`:'<span class="meta">–</span>';
+function drawResults(){
+ const rows=visits.map(v=>({v,s:scores(v)})).sort((a,b)=>(b.s.overall??-1)-(a.s.overall??-1)||String(b.v.date).localeCompare(String(a.v.date)));
+ $('boardMeta').textContent=rows.length?`${rows.length} visit${rows.length>1?'s':''} logged`:'';
+ if(!rows.length){$('best').innerHTML='';$('list').innerHTML=`<div class="empty"><p>No visits logged yet.</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#new">Log your first pub</a></div>`;return}
+ const bestOf=(fn)=>{let b=null;for(const r of rows){const x=fn(r.v);if(x!=null&&(!b||x>b.x))b={x,r}}return b};
+ const picks=[...CATS.slice(0,5).map(([k,l])=>[l,v=>avg([v.james?.[k],v.naomi?.[k]])]),['Price',v=>v.joint?.price],['Goose',v=>scores(v).g]];
+ $('best').innerHTML=picks.map(([l,fn])=>{const b=bestOf(fn);return b?`<div><span>Best ${l.toLowerCase()}</span><b>${esc(b.r.v.pub)}</b><i>${f1(b.x)}</i></div>`:''}).join('');
+ $('list').innerHTML=rows.map((r,i)=>{const v=r.v,s=r.s,id=esc(v._id);
+  const notes=['james','naomi'].filter(p=>v[p]?.note).map(p=>`<p><b>${PEOPLE[p].n}:</b> ${esc(v[p].note)}</p>`).join('');
+  return `<article class="visit"><div class="vh"><div class="rank">${i+1}</div><div><h3>${esc(v.pub)}</h3><div class="meta">${esc(v.place||'')}${v.place?' · ':''}${esc(fmtDate(v.date))}${v.google!=null?' · '+esc(v.google)+' ★ Google':''}</div></div><div class="big"><b>${f1(s.overall)}</b><span>out of 5</span></div></div>
+  <div class="bars">${bar('James',s.j,PEOPLE.james.c,5)}${bar('Naomi',s.n,PEOPLE.naomi.c,5)}${bar('Together',s.t,'var(--claret2)',5)}${bar('Goose',s.g,'#b0731f',5)}</div>
+  <details><summary>Compare answers</summary><div class="scroll"><table><thead><tr><th>Question</th><th>James</th><th>Naomi</th></tr></thead><tbody>
+  ${CATS.map(([k,l])=>`<tr><td>${l}</td><td>${wtag(v.james?.[k])}</td><td>${wtag(v.naomi?.[k])}</td></tr>`).join('')}
+  ${JOINT.map(([k,l])=>`<tr><td>${l} (together)</td><td colspan="2">${wtag(v.joint?.[k])}</td></tr>`).join('')}
+  ${GOOSE.map(([k,l])=>`<tr><td>Goose: ${l.toLowerCase()}</td><td colspan="2">${v.goose?.[k]==='na'?wtag('na'):v.goose?.[k]?esc(v.goose[k])+' / 5':'<span class="meta">–</span>'}</td></tr>`).join('')}
+  </tbody></table></div>${notes?`<div class="notes">${notes}</div>`:''}
+  <div class="del">${confirmId===v._id?`<span>Delete this visit for good?</span><button type="button" class="danger" data-del="${id}">Delete</button><button type="button" data-cancel="1">Keep it</button>`:`<button type="button" data-ask="${id}">Delete visit</button>`}</div></details></article>`}).join('');
+}
+$('list').addEventListener('click',async e=>{const t=e.target;
+ if(t.dataset.ask){confirmId=t.dataset.ask;drawResults();openD(confirmId)}
+ else if(t.dataset.cancel){const c=confirmId;confirmId=null;drawResults();openD(c)}
+ else if(t.dataset.del){let p=getPass();if(!p){status('Save a visit on this device first, so it knows the passcode.');return}try{const r=await api({action:'delete',pass:p,id:t.dataset.del});if(r.error==='passcode'){setPass('');status('Wrong passcode saved on this device. Enter it again on your next save.');return}if(!r.ok)throw 0;confirmId=null;await load()}catch(err){status('That visit could not be deleted. Check your connection.')}}
+});
+function openD(id){const b=[...document.querySelectorAll('[data-ask],[data-del]')].find(x=>(x.dataset.ask||x.dataset.del)===id);b?.closest('details')?.setAttribute('open','')}
+function status(t){const s=$('status');s.hidden=!t;s.textContent=t||''}
+
+function route(){const r=location.hash==='#results'?'results':'new';$('newView').hidden=r!=='new';$('resView').hidden=r!=='results';
+ $('tabNew').toggleAttribute('aria-current',r==='new');$('tabRes').toggleAttribute('aria-current',r==='results');if(r==='new')$('tabNew').setAttribute('aria-current','page');else $('tabRes').setAttribute('aria-current','page');
+ if(r==='results'&&loaded)drawResults()}
+window.addEventListener('hashchange',route);
+drawForm();route();
+$('list').innerHTML='<div class="empty">Loading your visits…</div>';
+
+load();
+window.addEventListener('hashchange',()=>{if(location.hash==='#results')load()});
+}
+</script>
+</body>
+</html>
