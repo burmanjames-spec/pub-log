@@ -290,7 +290,51 @@ th{font-weight:600;color:var(--mute);font-size:13px}
  </section>
  <section id="statsView" hidden><div id="stats"></div></section>
 </main>
+<div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-label="Photos">
+ <button type="button" class="vbtn vclose" id="vclose" aria-label="Close photos">×</button>
+ <button type="button" class="vbtn vprev" id="vprev" aria-label="Previous photo">‹</button>
+ <figure><img id="vimg" alt=""><figcaption id="vcap"></figcaption></figure>
+ <button type="button" class="vbtn vnext" id="vnext" aria-label="Next photo">›</button>
+</div>
 <style>
+/* photos */
+.cover{height:0;overflow:hidden;position:relative;margin:-18px -18px 14px;border-radius:17px 17px 0 0;background:var(--line);cursor:pointer}
+.cover.has{height:auto;aspect-ratio:16/9;max-height:260px}
+.cover img{display:block;width:100%;height:100%;object-fit:cover;animation:fadein .4s ease-out}
+@keyframes fadein{from{opacity:0}}
+.credit{position:absolute;left:0;right:0;bottom:0;padding:14px 10px 5px;font-size:11px;line-height:1.3;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));pointer-events:none}
+.pcount{position:absolute;top:10px;right:10px;background:rgba(20,12,14,.72);color:#fff;font-size:13px;font-weight:700;border-radius:12px;padding:3px 10px}
+.slot .cover{margin:-22px -16px 14px;border-radius:15px 15px 0 0}
+.pop .cover{margin:-12px -14px 10px;border-radius:12px 12px 0 0;max-height:150px}.pop .cover.has{aspect-ratio:16/10}
+.strip{display:flex;gap:12px;overflow-x:auto;padding:12px 2px 4px;margin-top:4px;scrollbar-width:thin}
+.trip{display:flex;align-items:flex-end;gap:6px;flex:none;position:relative;padding-top:18px}
+.tdate{position:absolute;top:0;left:2px;font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
+.sthumb{width:72px;height:72px;flex:none;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--line)}
+.sthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vstrip{padding-top:6px}.vstrip .sthumb{width:84px;height:84px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:4px 0 6px}
+.pthumb{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--line)}
+.pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.px{position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(20,12,14,.75);color:#fff;font-size:19px;line-height:1;display:grid;place-items:center}
+.pwait{position:absolute;left:0;right:0;bottom:0;background:rgba(20,12,14,.65);color:#fff;font-size:12px;font-weight:600;text-align:center;padding:3px}
+.padd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px dashed var(--line);background:var(--bg);cursor:pointer;color:var(--claret2)}
+.padd span{font-size:30px;line-height:1}.padd b{font-size:13px}.padd:focus-within{outline:3px solid var(--brass)}
+img.pfail{opacity:.3}
+.addph{display:inline-flex;align-items:center;position:relative;min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);font-weight:600;cursor:pointer}
+.addph:focus-within{outline:3px solid var(--brass)}
+.viewer{position:fixed;inset:0;z-index:3000;background:#0c0809;display:flex;align-items:center;justify-content:center;padding:calc(54px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom))}
+.viewer figure{margin:0;max-width:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.viewer img{max-width:100%;max-height:calc(100vh - 190px);object-fit:contain;border-radius:10px;min-width:60px;min-height:60px;background:#221819}
+.viewer figcaption{color:#f3ece6;font-size:14px;text-align:center;line-height:1.5;max-width:560px}
+.viewer figcaption a{color:#f0d9c4}.viewer .vn{opacity:.75;margin-left:6px}
+.vbtn{position:absolute;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:50%;width:48px;height:48px;font-size:30px;line-height:1;display:grid;place-items:center}
+.vclose{top:calc(10px + env(safe-area-inset-top));right:12px}.vprev{left:8px;top:50%;transform:translateY(-50%)}.vnext{right:8px;top:50%;transform:translateY(-50%)}
+.cstar{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--brass);color:#3a0d18;font-size:12px;line-height:20px;text-align:center}.sthumb{position:relative}
+.vmsg{display:block;color:#f2b8b8;margin-top:6px;font-size:13px}.vacts{flex-wrap:wrap}
+.linkbtn{background:none;border:0;color:#f0d9c4;text-decoration:underline;padding:4px;font-size:14px}
+.vacts{display:flex;gap:10px;justify-content:center;margin-top:6px}.vacts button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:600}
+body.noscroll{overflow:hidden}
+
 
 /* layout: desktop keeps the big header with icon tabs; phones get a shorter header and a bottom tab bar */
 .ptitle{display:none}
@@ -430,7 +474,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-const blank=()=>({pub:'',place:'',google:'',date:today(),james:{note:''},naomi:{note:''},guests:[],guestsOpen:false,joint:{},goose:{},editId:null,savedAt:null,photo:'',newPhoto:null,removePhoto:false});
+const blank=()=>({pub:'',place:'',google:'',date:today(),james:{note:''},naomi:{note:''},guests:[],guestsOpen:false,joint:{},goose:{},editId:null,savedAt:null,photos:[],newPhotos:[],removePhotos:[]});
 let draft=blank(),step=0,visits=[],stars=new Set(),confirmId=null,saving=false,loaded=false,lastLoad=0,cur='new';
 let server=LS.get('publog-cache',null)||{visits:[],stars:[],t:0};
 // A visit with a photo is queued as two jobs: the visit itself, then the photo, sent in small pieces.
@@ -438,7 +482,7 @@ function splitPhoto(b){if(!b||!b.photo||!b.visit)return [b];const r=Object.assig
  return [r,{action:'photoUp',id:b.visit.id,pub:b.visit.pub,uid:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:b.photo.type||'image/jpeg',data:b.photo.data,next:0}]}
 let queue=LS.get('publog-queue',[]).flatMap(splitPhoto),queueErr=null,flushing=false,upProg=null;
 const PIECE=60000;
-const VERSION='13 Dec 2026 · photo check';
+const VERSION='13 Dec 2026 · covers';
 // a short log of problems, shown under Stats → This phone
 const WHY={timeout:'it took too long',unreachable:'couldn\'t reach the Google Sheet',offline:'no signal',passcode:'the passcode was turned down',nopass:'no passcode on this phone',locked:'too many wrong passcodes, so saving is locked for 10 minutes',crash:'the Google Sheet answers, but its script failed while saving the photo',error:'unknown error'};
 const why=x=>WHY[x]||String(x).replace(/^reply:/,'the Sheet replied with an error: ').replace(/^script: /,'the Sheet\'s script hit an error: ').replace(/^app:/,'the app hit a problem: ');
@@ -456,19 +500,27 @@ async function send(body){const c=new AbortController(),t=setTimeout(()=>c.abort
 const whyFail=e=>e.name==='AbortError'?'timeout':e.bad?'reply:'+e.message:e.net?(!navigator.onLine?'offline':'unreachable'):'app:'+(e.message||e);
 // If a photo piece can't get through but the Sheet still answers, the script itself failed (Google hides its error from the browser).
 async function sheetAnswers(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);const r=await fetch(API_URL+'?action=list',{signal:c.signal});clearTimeout(t);return r.ok}catch(e){return false}}
-function enqueue(body,quiet){queue.push(...splitPhoto(body));
- if(!LS.set('publog-queue',queue)){if(queue[queue.length-1].action==='photoUp'){queue.pop();status('This phone is short of storage, so the photo was left off. The visit itself is saved.')}
+function enqueue(body,quiet){queue.push(...(Array.isArray(body)?body:[body]).flatMap(splitPhoto));let dropped=0;
+ while(!LS.set('publog-queue',queue)&&queue.some(x=>x.action==='photoUp')){queue.splice(queue.map(x=>x.action).lastIndexOf('photoUp'),1);dropped++}
+ if(dropped)status(`This phone is short of storage, so ${dropped} photo${dropped>1?'s were':' was'} left off. Everything else is saved.`);
+ if(!LS.set('publog-queue',queue)){
   if(!LS.set('publog-queue',queue))status('This phone is out of storage. Keep the app open until this change sends.')}
  applyLocal();quiet?drawQueue():refresh();flush()}
 function applyLocal(){let vs=(server.visits||[]).map(v=>Object.assign({},v,{_id:v.id}));const st=new Set((server.stars||[]).map(key));
  for(const b of queue){
-  if((b.action==='add'||b.action==='save')&&b.visit){const v=Object.assign({},b.visit,{_id:b.visit.id,_pending:true});
-   if(b.photo)v._local='data:'+(b.photo.type||'image/jpeg')+';base64,'+b.photo.data;else if(b.removePhoto)v.photo='';
-   const i=vs.findIndex(x=>x.id===v.id);if(i>=0){if(!b.photo&&!b.removePhoto&&vs[i]._local)v._local=vs[i]._local;vs[i]=v}else vs.push(v)}
-  else if(b.action==='photoUp'){const v=vs.find(x=>x.id===b.id);if(v)v._local='data:'+b.type+';base64,'+b.data}
+  if((b.action==='add'||b.action==='save')&&b.visit){const v=Object.assign({},b.visit,{_id:b.visit.id,_pending:true}),i=vs.findIndex(x=>x.id===v.id),o=i>=0?vs[i]:null;
+   v.photos=o?photosOf(o):photosOf(b.visit);v._locals=o&&o._locals?o._locals.slice():[];
+   if(b.photo)v._locals.push('data:'+(b.photo.type||'image/jpeg')+';base64,'+b.photo.data);else if(b.removePhoto)v.photos=[];
+   if(i>=0)vs[i]=v;else vs.push(v)}
+  else if(b.action==='photoUp'){const v=vs.find(x=>x.id===b.id);if(v)v._locals=(v._locals||[]).concat(['data:'+b.type+';base64,'+b.data])}
+  else if(b.action==='delphoto'){const v=vs.find(x=>x.id===b.id);if(v)v.photos=photosOf(v).filter(u=>u!==b.url)}
   else if(b.action==='delete')vs=vs.filter(x=>x.id!==b.id);
   else if(b.action==='star'){b.on?st.add(key(b.pub)):st.delete(key(b.pub))}}
- visits=vs;stars=st}
+ visits=vs;stars=st;
+ const cs={};Object.entries(server.covers||{}).forEach(([p,u])=>cs[key(p)]=u);
+ for(const b of queue){if(b.action==='cover'){if(b.url)cs[key(b.pub)]=b.url;else delete cs[key(b.pub)]}else if(b.action==='delphoto')Object.keys(cs).forEach(k=>{if(cs[k]===b.url)delete cs[k]})}
+ coverSel=cs}
+let coverSel={};
 async function uploadPhoto(it,p){const n=Math.ceil(it.data.length/PIECE);let tries=0;
  while(it.next<n){upProg={i:it.next+1,n};drawQueue();
   const r=await send({action:'chunk',pass:p,uid:it.uid,id:it.id,type:it.type,i:it.next,n,data:it.data.slice(it.next*PIECE,(it.next+1)*PIECE)});
@@ -482,7 +534,9 @@ async function flush(){if(flushing||!queue.length||!configured())return;flushing
    if(!r||!r.ok){queueErr=r&&r.error||'error';if(queueErr==='passcode')setPass('');note(`Couldn't send ${describe(queue[0])}: ${why(queueErr)}`);break}
    queue.shift();LS.set('publog-queue',queue);sent++;queueErr=null}}
  finally{flushing=false;drawQueue();if(sent)load()}}
-function describe(b){if(b.action==='photoUp')return `the photo for ${b.pub||'a visit'}`;
+function describe(b){if(b.action==='cover')return `the cover photo for ${b.pub}`;
+ if(b.action==='photoUp')return `a photo for ${b.pub||'a visit'}`;
+ if(b.action==='delphoto')return `the removal of a photo from ${b.pub||'a visit'}`;
  if(b.action==='star')return `the change to your want-to-try list (${b.pub})`;
  if(b.action==='delete'){const v=(server.visits||[]).find(x=>x.id===b.id);return 'the deletion of '+(v?`the ${fmtDate(v.date)} visit to ${v.pub}`:'a visit')}
  const v=b.visit||{};return `${b.action==='save'?'changes to':'a new visit to'} ${v.pub||'a pub'}${b.photo?' (with a photo)':''}`}
@@ -507,7 +561,7 @@ setInterval(()=>{if(queue.length&&!flushing&&queueErr!=='passcode'&&queueErr!=='
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?m+' minutes ago':m<1440?Math.round(m/60)+' hour'+(m<120?'':'s')+' ago':'on '+new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
 async function load(){if(!configured()){status('Setup needed: paste your Google Apps Script web app URL into API_URL near the bottom of index.html.');return}
  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);const r=await fetch(API_URL+'?action=list',{signal:c.signal});clearTimeout(t);const j=await r.json();if(!j.ok)throw 0;
-  server={visits:j.visits||[],stars:j.stars||[],t:Date.now(),version:j.version||0};LS.set('publog-cache',server);lastLoad=Date.now();status('')}
+  server={visits:j.visits||[],stars:j.stars||[],covers:j.covers||{},t:Date.now(),version:j.version||0};LS.set('publog-cache',server);lastLoad=Date.now();status('')}
 catch(e){if(navigator.onLine)note('Couldn\'t load visits from the Google Sheet');status(server.t?`No signal right now, so this shows what the phone last saw (${ago(server.t)}). New visits still save and send later.`:'Could not load your visits. Check your connection.')}
  loaded=true;applyLocal();refresh()}
 function refresh(){drawQueue();setTimeout(setHead,0);
@@ -517,9 +571,19 @@ function refresh(){drawQueue();setTimeout(setHead,0);
 function status(t){const s=$('status');s.hidden=!t;s.textContent=t||''}
 
 /* ---------- photos ---------- */
-const photoCache=new Map();
-async function getPhoto(url){if(photoCache.has(url))return photoCache.get(url);const p=getPass();if(!p)throw new Error('nopass');
- const r=await send({action:'photo',url,pass:p});if(!r.ok)throw new Error(r.error||'error');const src='data:'+r.type+';base64,'+r.data;photoCache.set(url,src);return src}
+// Your own photos live privately in Google Drive and come through the Sheet script (passcode needed).
+// Once loaded they're kept on the phone, so each one only downloads once.
+const photosOf=v=>v?(v.photos&&v.photos.length?v.photos:(v.photo?String(v.photo).split(/\s+/).filter(Boolean):[])):[];
+const PHOTO_CACHE='publog-photos-v1',photoCache=new Map(),waiting=[];let loadingN=0;
+function b64Blob(b64,type){const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type})}
+async function slot(fn){if(loadingN>=2)await new Promise(r=>waiting.push(r));loadingN++;try{return await fn()}finally{loadingN--;const n=waiting.shift();if(n)n()}}
+function getPhoto(url){if(photoCache.has(url))return photoCache.get(url);
+ const pr=(async()=>{let blob=null;
+  try{if(window.caches){const c=await caches.open(PHOTO_CACHE),r=await c.match(url);if(r)blob=await r.blob()}}catch(e){}
+  if(!blob){const p=getPass();if(!p)throw new Error('nopass');const r=await slot(()=>send({action:'photo',url,pass:p}));if(!r.ok)throw new Error(r.error||'error');
+   blob=b64Blob(r.data,r.type||'image/jpeg');try{if(window.caches){const c=await caches.open(PHOTO_CACHE);await c.put(url,new Response(blob,{headers:{'Content-Type':blob.type}}))}}catch(e){}}
+  return URL.createObjectURL(blob)})();
+ photoCache.set(url,pr);pr.catch(()=>photoCache.delete(url));return pr}
 async function shrink(file){const url=URL.createObjectURL(file);
  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
   const M=1000,s=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
@@ -527,9 +591,88 @@ async function shrink(file){const url=URL.createObjectURL(file);
  finally{URL.revokeObjectURL(url)}}
 const photoErr=e=>e.message==='nopass'?'Save a visit on this phone first, so it knows the passcode.':e.message==='passcode'?'The passcode on this phone was turned down.':navigator.onLine?'Couldn\'t load the photo. The Google Sheet script may need updating.':'Photos need signal to load.';
 
+// Default photos: a free-to-use photo of the pub from Wikimedia Commons (mostly from the Geograph project),
+// found by looking for photos taken within 250 m of the pub whose title matches the pub's name.
+const COVERS_KEY='publog-covers';let covers=LS.get(COVERS_KEY,{});
+const NAME_STOP=new Set(['the','inn','pub','public','house','hotel','bar','tavern','at','and','of','ye','a']);
+const normT=s=>String(s).toLowerCase().replace(/^file:/,'').replace(/\.(jpe?g|png|tiff?|webp)$/,'').replace(/[-–(]\s*geograph.*$/,'').replace(/['’]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+const BAD_SHOT=/\b(benchmark|sign|signs|signpost|interior|inside|lobby|photo|photos|menu|plaque|door|doorway|window|toilet|toilets|fireplace|beer|pumps|ceiling|bar area|car park)\b/;
+function pickCover(p,list,skip){const words=normT(nmOf(p)).split(' ').filter(w=>w&&!NAME_STOP.has(w)),place=normT(p[1]||'');if(!words.length)return null;let best=null;
+ for(const it of list){if(skip.includes(it.title))continue;const t=normT(it.title);if(!words.every(w=>new RegExp('\\b'+w+'s?\\b').test(t)))continue;
+  const sc=10-it.dist/50+(/\b(pub|public house|inn|ph)\b/.test(t)?2:0)+(place&&t.includes(place)?1:0)-(BAD_SHOT.test(t)?8:0);
+  if(sc>5&&(!best||sc>best.sc))best={sc,title:it.title}}
+ return best}
+const stripTags=h=>{const d=document.createElement('div');d.innerHTML=h||'';return (d.textContent||'').replace(/\s+/g,' ').trim()};
+async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
+const webPending=new Map();
+function webCover(p){if(!p||p[8]==null)return Promise.resolve(null);const k=key(p[0]),c=covers[k];
+ if(c&&(c.url||c.none&&Date.now()-c.t<30*864e5))return Promise.resolve(c.url?c:null);
+ if(webPending.has(k))return webPending.get(k);
+ const pr=(async()=>{try{const API='https://commons.wikimedia.org/w/api.php?format=json&formatversion=2&origin=*&action=query';
+   const g=await getJSON(`${API}&list=geosearch&gscoord=${p[8]}|${p[9]}&gsradius=250&gsnamespace=6&gslimit=50`);
+   const skip=(c&&c.skip)||[],best=pickCover(p,(g.query&&g.query.geosearch)||[],skip);
+   if(!best){covers[k]={none:true,skip,t:Date.now()};LS.set(COVERS_KEY,covers);return null}
+   const i=await getJSON(`${API}&titles=${encodeURIComponent(best.title)}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=900&iiextmetadatafilter=Artist|LicenseShortName`);
+   const ii=i.query.pages[0].imageinfo[0],md=ii.extmetadata||{};
+   const r={url:ii.thumburl||ii.url,page:ii.descriptionurl,title:best.title,artist:stripTags(md.Artist&&md.Artist.value)||'Unknown',license:(md.LicenseShortName&&md.LicenseShortName.value)||'',skip,t:Date.now()};
+   covers[k]=r;LS.set(COVERS_KEY,covers);return r}
+  catch(e){return null}finally{webPending.delete(k)}})();
+ webPending.set(k,pr);return pr}
+function hideWebCover(name){const k=key(name),c=covers[k]||{};covers[k]={skip:(c.skip||[]).concat(c.title?[c.title]:[]),t:0};LS.set(COVERS_KEY,covers)}
+const credit=w=>`Photo: ${esc(w.artist)}${w.license?', '+esc(w.license):''}, via Wikimedia Commons`;
+
+// Every photo of a pub you've taken, newest trip first: [{v, url|local}]
+function pubPhotos(name){const g=groupPubs().find(x=>key(x.pub)===key(name));if(!g)return [];
+ return g.vs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.savedAt||0)-(a.savedAt||0)).flatMap(v=>[...photosOf(v).map(u=>({v,url:u})),...(v._locals||[]).map(d=>({v,local:d}))])}
+// The cover: your latest photo if you have one, otherwise the default photo.
+async function coverFor(name){const all=pubPhotos(name),sel=coverSel[key(name)];let order=all.map((x,i)=>i);
+ if(sel){const j=all.findIndex(x=>x.url===sel);if(j>=0)order=[j,...order.filter(i=>i!==j)]}
+ for(const i of order.slice(0,3)){const x=all[i];if(x.local)return {src:x.local,own:true,idx:i};if(getPass()){try{return {src:await getPhoto(x.url),own:true,idx:i}}catch(e){}}}
+ const w=await webCover(pubInfo(name));return w?{src:w.url,web:w}:null}
+// Images marked with data-photo-url or data-cover load when they scroll near the screen.
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);hydrate(e.target)}}),{rootMargin:'400px'}):null;
+function hydrate(el){
+ if(el.dataset.photoUrl){getPhoto(el.dataset.photoUrl).then(src=>{el.src=src}).catch(()=>{el.classList.add('pfail');el.alt='Photo unavailable'});return}
+ if(el.dataset.cover){const name=el.dataset.cover;coverFor(name).then(c=>{if(!c){el.remove();return}
+  el.innerHTML=`<img src="${esc(c.src)}" alt="${c.own?'Your photo of ':'Photo of '}${esc(name)}">${c.web?`<span class="credit">${credit(c.web)}</span>`:''}${c.own?(n=>n>1?`<span class="pcount">${n} photos</span>`:'')(pubPhotos(name).length):''}`;
+  el.classList.add('has');el.dataset.kind=c.own?'own':'web';el.dataset.idx=c.idx||0;el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',`See photos of ${name}`);
+  })}}
+function hydrateAll(root){(root||document).querySelectorAll('img[data-photo-url]:not([src]),[data-cover]:not(.has)').forEach(el=>{if(el.dataset.h)return;el.dataset.h='1';io?io.observe(el):hydrate(el)})}
+const coverHTML=name=>`<div class="cover" data-cover="${esc(name)}"></div>`;
+const thumbHTML=(x,attrs)=>`<button type="button" class="sthumb" ${attrs}>${x.local?`<img src="${x.local}" alt="">`:`<img data-photo-url="${esc(x.url)}" alt="">`}${x.url&&coverSel[key(x.v.pub)]===x.url?'<span class="cstar" title="Cover photo">★</span>':''}</button>`;
+const shortDate=d=>{const p=dParts(d);return p?p.t.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:p.y!==new Date().getFullYear()?'numeric':undefined}):'No date'};
+// A strip of a pub's photos, grouped by trip with the date of each.
+function tripStrip(r){const all=pubPhotos(r.pub);if(!all.length)return '';const trips=[];all.forEach((x,i)=>{const t=trips[trips.length-1];if(t&&t.v===x.v)t.items.push([x,i]);else trips.push({v:x.v,items:[[x,i]]})});
+ return `<div class="strip" aria-label="Photos by trip">${trips.map(t=>`<div class="trip"><span class="tdate">${esc(shortDate(t.v.date))}</span>${t.items.map(([x,i])=>thumbHTML(x,`data-view="${esc(r.pub)}" data-idx="${i}" aria-label="Open photo ${i+1} of ${all.length}"`)).join('')}</div>`).join('')}</div>`}
+function visitStrip(v){if(visits.filter(x=>key(x.pub)===key(v.pub)).length<2)return '';const all=pubPhotos(v.pub),mine=all.map((x,i)=>[x,i]).filter(([x])=>x.v._id===v._id);if(!mine.length)return '';
+ return `<div class="strip vstrip">${mine.map(([x,i])=>thumbHTML(x,`data-view="${esc(v.pub)}" data-idx="${i}" aria-label="Open photo"`)).join('')}</div>`}
+// Full-screen viewer
+let viewItems=[],viewIdx=0,viewPub='';
+function openViewer(name,idx){viewPub=name;const own=pubPhotos(name);
+ if(own.length){viewItems=own.map((x,i)=>{const trip=own.filter(y=>y.v===x.v),n=trip.indexOf(x)+1;return {x,cap:`${name} · ${fmtDate(x.v.date)}${trip.length>1?` · ${n} of ${trip.length} from this trip`:''}`}})}
+ else{const w=covers[key(name)];if(!w||!w.url)return;viewItems=[{web:w,cap:name}]}
+ viewIdx=Math.max(0,Math.min(idx||0,viewItems.length-1));$('viewer').hidden=false;document.body.classList.add('noscroll');showView();$('vclose').focus()}
+function showView(){const it=viewItems[viewIdx],img=$('vimg');img.removeAttribute('src');img.alt=it.cap;
+ $('vcap').innerHTML=`${esc(it.cap)}${viewItems.length>1?` <span class="vn">${viewIdx+1} / ${viewItems.length}</span>`:''}${it.web?`<br><a href="${esc(it.web.page)}" target="_blank" rel="noopener">${credit(it.web)}</a> · <button type="button" class="linkbtn" id="vhide">Not this pub? Try another</button>`:''}${it.x&&it.x.url?`<span class="vacts">${coverSel[key(viewPub)]===it.x.url?'<button type="button" id="vuncover">★ Cover photo · Use latest instead</button>':'<button type="button" id="vcover">Make this the cover</button>'}<button type="button" id="vremove">Remove this photo</button></span><span id="vmsg" class="vmsg"></span>`:''}`;
+ $('vprev').hidden=$('vnext').hidden=viewItems.length<2;
+ if(it.web)img.src=it.web.url;else if(it.x.local)img.src=it.x.local;else getPhoto(it.x.url).then(src=>{if(viewItems[viewIdx]===it)img.src=src}).catch(e=>{$('vcap').textContent=photoErr(e)})}
+function closeViewer(){$('viewer').hidden=true;document.body.classList.remove('noscroll')}
+function stepView(d){if(viewItems.length<2)return;viewIdx=(viewIdx+d+viewItems.length)%viewItems.length;showView()}
+function resetCovers(name){document.querySelectorAll('[data-cover]').forEach(el=>{if(key(el.dataset.cover)===key(name)){el.classList.remove('has');el.innerHTML='';delete el.dataset.h}});hydrateAll()}
+$('vclose').addEventListener('click',closeViewer);$('vprev').addEventListener('click',()=>stepView(-1));$('vnext').addEventListener('click',()=>stepView(1));
+$('viewer').addEventListener('click',e=>{if(e.target.id==='viewer'){closeViewer();return}
+ if(e.target.id==='vhide'){const n=viewPub;hideWebCover(n);closeViewer();resetCovers(n);return}
+ if(e.target.id==='vcover'||e.target.id==='vuncover'){const it=viewItems[viewIdx];if(!it||!it.x||!it.x.url)return;
+  if(server.t&&!(server.version>=7)){$('vmsg').textContent='Update the Google Sheet script (Code.gs) first to choose covers.';return}
+  const n=viewPub;enqueue({action:'cover',pub:n,url:e.target.id==='vcover'?it.x.url:''},true);resetCovers(n);showView();say(e.target.id==='vcover'?'Ooh, good choice.':'Back to the latest one.');return}
+ if(e.target.id==='vremove'){const it=viewItems[viewIdx];if(!it||!it.x||!it.x.url)return;if(!confirm('Remove this photo? It goes to the bin in your Google Drive.'))return;closeViewer();enqueue({action:'delphoto',id:it.x.v.id,url:it.x.url,pub:it.x.v.pub})}});
+document.addEventListener('keydown',e=>{if($('viewer').hidden)return;if(e.key==='Escape')closeViewer();else if(e.key==='ArrowLeft')stepView(-1);else if(e.key==='ArrowRight')stepView(1)});
+let touchX=null;$('viewer').addEventListener('touchstart',e=>{touchX=e.touches[0].clientX},{passive:true});
+$('viewer').addEventListener('touchend',e=>{if(touchX==null)return;const dx=e.changedTouches[0].clientX-touchX;touchX=null;if(Math.abs(dx)>50)stepView(dx<0?1:-1)});
+
 /* ---------- the questionnaire ---------- */
-try{const s=LS.get('publog-draft',null);if(s&&s.d){draft=Object.assign(blank(),s.d);step=Math.min(Math.max(+s.s||0,0),stepList().length-1)}}catch(e){}
-const keep=()=>{if(!LS.set('publog-draft',{d:draft,s:step})&&draft.newPhoto)LS.set('publog-draft',{d:Object.assign({},draft,{newPhoto:null}),s:step})};
+try{const s=LS.get('publog-draft',null);if(s&&s.d){const d=s.d;if(d.newPhoto&&!d.newPhotos)d.newPhotos=[d.newPhoto];if(d.photo&&!d.photos)d.photos=[d.photo];if(d.removePhoto&&d.photo&&!d.removePhotos)d.removePhotos=[d.photo];delete d.newPhoto;delete d.photo;delete d.removePhoto;draft=Object.assign(blank(),d);step=Math.min(Math.max(+s.s||0,0),stepList().length-1)}}catch(e){}
+const keep=()=>{if(!LS.set('publog-draft',{d:draft,s:step})&&draft.newPhotos.length)LS.set('publog-draft',{d:Object.assign({},draft,{newPhotos:[]}),s:step})};
 const avg=a=>{const n=a.filter(v=>typeof v==='number');return n.length?n.reduce((x,y)=>x+y,0)/n.length:null};
 const num=x=>typeof x==='number'?x:null;
 const personScore=p=>avg(CATS.map(([k])=>p&&p[k]));
@@ -568,11 +711,12 @@ function sayFor(k){const g=guestOf(k);return g?`Welcome, ${g.name}! Rate away.`:
 function drawSteps(){$('steps').innerHTML=stepList().map((k,i)=>`<li class="${i<step?'done':''} ${i===step?'on':''}">${esc(stepLabel(k))}</li>`).join('')}
 function target(){const k=kind();return k==='james'?draft.james:k==='naomi'?draft.naomi:k==='price'?draft.joint:k==='goose'?draft.goose:guestOf(k)}
 function fmtDate(d){if(!d)return 'no date';const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
-function photoBlock(){const has=draft.newPhoto||(draft.photo&&!draft.removePhoto);
- return `<div class="q photoq"><h3>Photo (optional)</h3>
-  ${draft.newPhoto?`<img class="ph-img" src="${draft.newPhoto}" alt="Photo for this visit">`:has?`<div id="phPrev" class="ph-wait">Loading the saved photo…</div>`:''}
-  <div class="opts"><label class="btn ghost filebtn">${has?'Change photo':'Add a photo'}<input type="file" id="photoIn" accept="image/*" class="vh-input"></label>${has?'<button type="button" class="btn ghost" id="photoRm">Remove photo</button>':''}</div>
-  <p class="hint">Kept privately in your Google Drive (in a "Pub log photos" folder), not on GitHub.</p></div>`}
+function photoBlock(){const kept=draft.photos.filter(u=>!draft.removePhotos.includes(u)),pv=draft.editId?visits.find(x=>x.id===draft.editId):null,pend=(pv&&pv._locals)||[],n=kept.length+draft.newPhotos.length+pend.length;
+ const old=server.t&&!(server.version>=6)&&n>1;
+ return `<div class="q photoq"><h3>Photos${n?` <span class="meta">${n}</span>`:''}</h3>
+  <div class="pgrid">${kept.map(u=>`<div class="pthumb"><img data-photo-url="${esc(u)}" alt="Saved photo"><button type="button" class="px" data-rmsaved="${esc(u)}" aria-label="Remove this photo">×</button></div>`).join('')}${pend.map(d=>`<div class="pthumb"><img src="${d}" alt="Photo waiting to upload"><span class="pwait">Uploading</span></div>`).join('')}${draft.newPhotos.map((d,i)=>`<div class="pthumb"><img src="${d}" alt="New photo ${i+1}"><button type="button" class="px" data-rmnew="${i}" aria-label="Remove this photo">×</button></div>`).join('')}
+  <label class="pthumb padd"><span aria-hidden="true">+</span><b>${n?'Add more':'Add photos'}</b><input type="file" id="photoIn" accept="image/*" multiple class="vh-input"></label></div>
+  <p class="hint" id="photoMsg">Kept privately in your Google Drive, not on GitHub. Add as many as you like.</p>${old?'<p class="err">Update the Google Sheet script first, or only one photo per visit will be kept.</p>':''}</div>`}
 function drawForm(){
  drawSteps();say(draft.editId&&kind()==='pub'?'Fixing a saved visit, are we?':sayFor(kind()));const K=kind(),G=guestOf(K);let h=draft.editId?`<p class="editing">Editing the ${esc(fmtDate(draft.date))} visit to ${esc(draft.pub||'this pub')}. Saving replaces it.</p>`:'';
  if(K==='pub'){
@@ -601,7 +745,7 @@ function drawForm(){
  h+=`<div class="nav"><span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn ghost" id="back" ${K==='pub'?'disabled':''}>Back</button><button type="button" class="btn ghost" id="reset">${draft.editId?'Cancel editing':'Start over'}</button></span>${K!=='save'?`<button type="button" class="btn" id="next">Next</button>`:`<button type="button" class="btn" id="save">${draft.editId?'Save changes':'Save visit'}</button>`}</div>`;
  $('form').innerHTML=h;if(cur==='new')setHead();
  if(K==='pub')lookup(false);
- const pv=$('phPrev');if(pv)getPhoto(draft.photo).then(src=>{if($('phPrev'))$('phPrev').outerHTML=`<img class="ph-img" src="${src}" alt="Saved photo for this visit">`}).catch(e=>{if($('phPrev'))$('phPrev').textContent='There is a saved photo. '+photoErr(e)});
+ hydrateAll($('form'));
 }
 function lookup(fill){const p=allPubs().find(x=>key(x[0])===key(draft.pub));const f=$('found');if(!f)return;
  if(p&&fill&&key(p[0])===MET)say('This is where it all began!');
@@ -644,7 +788,9 @@ $('form').addEventListener('click',e=>{
  if(id==='save')save();
  if(id==='gooseHome'){draft.goose={home:true};step++;keep();drawForm();window.scrollTo(0,0)}
  if(id==='gooseBack'){draft.goose={};keep();drawForm()}
- if(id==='photoRm'){draft.newPhoto=null;if(draft.photo)draft.removePhoto=true;keep();drawForm()}
+ const rs=e.target.closest('[data-rmsaved]'),rn=e.target.closest('[data-rmnew]');
+ if(rs){draft.removePhotos.push(rs.dataset.rmsaved);keep();drawForm();return}
+ if(rn){draft.newPhotos.splice(+rn.dataset.rmnew,1);keep();drawForm();return}
  if(id==='reset'){const wasEdit=draft.editId;draft=blank();step=0;saving=false;keep();drawForm();window.scrollTo(0,0);if(wasEdit)location.hash='results'}
 });
 $('form').addEventListener('input',e=>{const id=e.target.id;
@@ -655,8 +801,8 @@ $('form').addEventListener('input',e=>{const id=e.target.id;
  else if(id==='pnote')target().note=e.target.value;
  else return;
  keep()});
-$('form').addEventListener('change',async e=>{if(e.target.id!=='photoIn'||!e.target.files[0])return;const m=$('saveMsg');if(m)m.textContent='Preparing photo…';
- try{draft.newPhoto=await shrink(e.target.files[0]);draft.removePhoto=false;keep();drawForm()}catch(err){if(m)m.innerHTML='<span class="err">That photo couldn\'t be read. Try another.</span>'}});
+$('form').addEventListener('change',async e=>{if(e.target.id!=='photoIn'||!e.target.files.length)return;const files=[...e.target.files],m=$('photoMsg');if(m)m.textContent=`Preparing ${files.length} photo${files.length>1?'s':''}…`;let bad=0;
+ for(const f of files){try{draft.newPhotos.push(await shrink(f))}catch(err){bad++}}keep();drawForm();if(bad&&$('photoMsg'))$('photoMsg').innerHTML=`<span class="err">${bad} photo${bad>1?'s':''} couldn't be read.</span>`});
 function save(){if(saving)return;
  if(!configured()){$('saveMsg').innerHTML='<span class="err">Setup needed: the page has no Apps Script URL yet.</span>';return}
  saving=true;
@@ -664,14 +810,14 @@ function save(){if(saving)return;
  const g=parseFloat(String(draft.google).replace(',','.'));
  const clean=o=>{const r={};for(const k in o)if(o[k]!==undefined&&o[k]!=='')r[k]=o[k];return r};
  const doc={id,pub:draft.pub.trim(),place:draft.place.trim(),google:isNaN(g)?null:g,date:draft.date||null,james:clean(draft.james),naomi:clean(draft.naomi),guests:(draft.guests||[]).filter(g=>g&&g.name).map(g=>clean(g)),joint:priceOf(draft)?{price:priceOf(draft)}:{},goose:draft.goose.home?{home:true}:clean(draft.goose),savedAt:draft.savedAt||Date.now()};
- if(draft.photo&&!draft.removePhoto)doc.photo=draft.photo;
- const body={action:draft.editId?'save':'add',visit:doc};
- if(draft.newPhoto)body.photo={type:'image/jpeg',data:draft.newPhoto.split(',')[1]};else if(draft.removePhoto&&draft.photo)body.removePhoto=true;
+ const body={action:draft.editId?'save':'add',visit:doc},jobs=[body];
+ draft.removePhotos.filter(u=>draft.photos.includes(u)).forEach(u=>jobs.push({action:'delphoto',id,url:u,pub:doc.pub}));
+ draft.newPhotos.forEach(d=>jobs.push({action:'photoUp',id,pub:doc.pub,uid:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:'image/jpeg',data:d.split(',')[1],next:0}));
  const wasEdit=!!draft.editId;
  draft=blank();step=0;keep();saving=false;drawForm();
- location.hash='results';enqueue(body);say(wasEdit?'Changes saved!':'Logged! Same again?');hop()}
+ location.hash='results';enqueue(jobs);say(wasEdit?'Changes saved!':'Logged! Same again?');hop()}
 function startEdit(id){const v=visits.find(x=>x._id===id);if(!v)return;const c=o=>JSON.parse(JSON.stringify(o||{}));
- draft=Object.assign(blank(),{pub:v.pub||'',place:v.place||'',google:v.google!=null?String(v.google):'',date:v.date||today(),james:Object.assign({note:''},c(v.james)),naomi:Object.assign({note:''},c(v.naomi)),guests:c(v.guests||[]).map(g=>Object.assign({note:''},g)),joint:priceOf(v)?{price:priceOf(v)}:{},goose:v.goose&&v.goose.home?{home:true}:Object.assign(c(v.goose),...GOOSE.map(([k])=>({[k]:gooseVal(v,k)||undefined}))),editId:v.id,savedAt:v.savedAt||null,photo:v.photo||'',newPhoto:v._local||null});
+ draft=Object.assign(blank(),{pub:v.pub||'',place:v.place||'',google:v.google!=null?String(v.google):'',date:v.date||today(),james:Object.assign({note:''},c(v.james)),naomi:Object.assign({note:''},c(v.naomi)),guests:c(v.guests||[]).map(g=>Object.assign({note:''},g)),joint:priceOf(v)?{price:priceOf(v)}:{},goose:v.goose&&v.goose.home?{home:true}:Object.assign(c(v.goose),...GOOSE.map(([k])=>({[k]:gooseVal(v,k)||undefined}))),editId:v.id,savedAt:v.savedAt||null,photos:photosOf(v),newPhotos:[],removePhotos:[]});
  step=0;keep();location.hash='new';drawForm();window.scrollTo(0,0)}
 
 /* ---------- scoreboard ---------- */
@@ -682,15 +828,13 @@ const ptag=p=>p?`<span class="w" style="background:${PCOL[p]}">${pword(p)}${NUDG
 const wtag=v=>v==='na'?`<span class="w" style="background:#d8d2cc">Doesn't apply</span>`:v?`<span class="w" style="background:${WCOL[v-1]}">${WORDS[v-1]}</span>`:'<span class="meta">–</span>';
 function visitBody(v){const id=esc(v._id),gl=(v.guests||[]).filter(g=>g&&g.name),cs=2+gl.length;
  const notes=['james','naomi'].filter(p=>v[p]?.note).map(p=>`<p><b>${PEOPLE[p].n}:</b> ${esc(v[p].note)}</p>`).join('')+gl.filter(g=>g.note).map(g=>`<p><b>${esc(g.name)}:</b> ${esc(g.note)}</p>`).join('');
- const hasPhoto=v._local||v.photo;
- return `<div class="scroll"><table><thead><tr><th>Question</th><th>James</th><th>Naomi</th>${gl.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
+ return `${visitStrip(v)}<div class="scroll"><table><thead><tr><th>Question</th><th>James</th><th>Naomi</th>${gl.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
   ${CATS.map(([k,l])=>`<tr><td>${l}</td><td>${wtag(v.james?.[k])}</td><td>${wtag(v.naomi?.[k])}</td>${gl.map(g=>`<td>${wtag(g[k])}</td>`).join('')}</tr>`).join('')}
   <tr><td>Price (together)</td><td colspan="${cs}">${ptag(priceOf(v))}</td></tr>
   ${v.goose?.home?'<tr><td>Goose</td><td colspan="${cs}">Stayed home</td></tr>':GOOSE.map(([k,l])=>`<tr><td>Goose: ${l.toLowerCase()}</td><td colspan="${cs}">${gtag(k,gooseVal(v,k))}</td></tr>`).join('')}
   <tr><td>Goose: how well behaved</td><td colspan="${cs}">${BEHAVE.includes(v.goose?.behaviour)?`<span class="w" style="background:${BCOL[BEHAVE.indexOf(v.goose.behaviour)]}">${esc(v.goose.behaviour)}</span>`:'<span class="meta">–</span>'}</td></tr>
   </tbody></table></div>${notes?`<div class="notes">${notes}</div>`:''}
-  <div class="ph" id="ph-${id}"></div>
-  <div class="del">${hasPhoto?`<button type="button" data-photo="${id}">Show photo</button>`:''}<button type="button" data-edit="${id}">Edit visit</button>${confirmId===v._id?`<span>Delete this visit for good?</span><button type="button" class="danger" data-del="${id}">Delete</button><button type="button" data-cancel="1">Keep it</button>`:`<button type="button" data-ask="${id}">Delete visit</button>`}</div>`}
+  <div class="del"><label class="addph">Add photos<input type="file" accept="image/*" multiple class="vh-input" data-addto="${id}"></label><button type="button" data-edit="${id}">Edit visit</button>${confirmId===v._id?`<span>Delete this visit for good?</span><button type="button" class="danger" data-del="${id}">Delete</button><button type="button" data-cancel="1">Keep it</button>`:`<button type="button" data-ask="${id}">Delete visit</button>`}</div>`}
 function groupPubs(){const m=new Map();
  for(const v of visits){const k=key(v.pub);if(!k)continue;if(!m.has(k))m.set(k,[]);m.get(k).push(v)}
  return [...m.values()].map(vs=>{vs.sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.savedAt||0)-(b.savedAt||0));
@@ -717,21 +861,22 @@ function drawResults(){
  $('list').innerHTML=rows.map((r,i)=>{const s=r.s,multi=r.vs.length>1,pend=r.vs.some(v=>v._pending);
   const trend=multi?`<div class="trail">${r.vs.map((v,j)=>`<span>${esc(fmtDate(v.date))} <b>${f1(r.ss[j].overall)}</b></span>`).join('<i aria-hidden="true">→</i>')}</div>`:'';
   const body=multi?r.vs.slice().reverse().map(v=>`<details class="vv"><summary>${esc(fmtDate(v.date))} · ${f1(scores(v).overall)}${v._pending?' · waiting to send':''}</summary>${visitBody(v)}</details>`).join(''):visitBody(r.vs[0]);
-  return `<article class="visit r${i+1}" id="${slug(r.pub)}" style="animation-delay:${Math.min(i,8)*40}ms"><div class="vh"><div class="rank">${i+1}</div><div><h3>${esc(r.pub)}</h3><div class="meta">${r.place&&!r.pub.endsWith(', '+r.place)?esc(r.place)+' · ':''}${multi?r.vs.length+' visits':esc(fmtDate(r.last.date))}${r.google!=null?' · '+esc(r.google)+' ★ Google':''}${key(r.pub)===MET?' · 💕 Where it all began':''}${pend?' · <span class="pend">Waiting to send</span>':''}</div></div><div class="big"><b>${f1(s.overall)}</b><span>${multi?'average overall':'overall'}</span></div></div>
+  return `<article class="visit r${i+1}" id="${slug(r.pub)}" style="animation-delay:${Math.min(i,8)*40}ms">${coverHTML(r.pub)}<div class="vh"><div class="rank">${i+1}</div><div><h3>${esc(r.pub)}</h3><div class="meta">${r.place&&!r.pub.endsWith(', '+r.place)?esc(r.place)+' · ':''}${multi?r.vs.length+' visits':esc(fmtDate(r.last.date))}${r.google!=null?' · '+esc(r.google)+' ★ Google':''}${key(r.pub)===MET?' · 💕 Where it all began':''}${pend?' · <span class="pend">Waiting to send</span>':''}</div></div><div class="big"><b>${f1(s.overall)}</b><span>${multi?'average overall':'overall'}</span></div></div>
   ${trend}
-  <div class="bars">${bar('James',s.j,PEOPLE.james.c,5)}${bar('Naomi',s.n,PEOPLE.naomi.c,5)}${guestsRow(r)}${priceRow(r)}${gooseRow(r)}</div>
-  <details><summary>${multi?'Each visit':'Compare answers'}</summary>${body}</details></article>`}).join('')}
+  <div class="bars">${bar('James',s.j,PEOPLE.james.c,5)}${bar('Naomi',s.n,PEOPLE.naomi.c,5)}${guestsRow(r)}${priceRow(r)}${gooseRow(r)}</div>${tripStrip(r)}
+  <details><summary>${multi?'Each visit':'Compare answers'}</summary>${body}</details></article>`}).join('');hydrateAll($('list'))}
 $('best').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const a=$(b.dataset.go);if(!a)return;a.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});a.classList.remove('flash');void a.offsetWidth;a.classList.add('flash')});
-$('list').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+$('list').addEventListener('click',async e=>{const cv=e.target.closest('.cover.has');if(cv&&!e.target.closest('a')){openViewer(cv.dataset.cover,+cv.dataset.idx||0);return}const t=e.target.closest('button');if(!t)return;
  if(t.dataset.ask){confirmId=t.dataset.ask;drawResults();openD(confirmId)}
  else if(t.dataset.cancel){const c=confirmId;confirmId=null;drawResults();openD(c)}
  else if(t.dataset.del){confirmId=null;enqueue({action:'delete',id:t.dataset.del})}
  else if(t.dataset.edit)startEdit(t.dataset.edit);
- else if(t.dataset.photo){const v=visits.find(x=>x._id===t.dataset.photo),box=$('ph-'+t.dataset.photo);if(!v||!box)return;
-  if(box.innerHTML){box.innerHTML='';t.textContent='Show photo';return}
-  t.textContent='Hide photo';const put=src=>{box.innerHTML=`<img class="ph-img" src="${src}" alt="Photo from ${esc(v.pub)} on ${esc(fmtDate(v.date))}">`};
-  if(v._local){put(v._local);return}box.innerHTML='<p class="meta">Loading photo…</p>';try{put(await getPhoto(v.photo))}catch(err){box.innerHTML=`<p class="meta">${esc(photoErr(err))}</p>`}}
+ else if(t.dataset.view)openViewer(t.dataset.view,+t.dataset.idx);
 });
+$('list').addEventListener('change',async e=>{const inp=e.target.closest('[data-addto]');if(!inp||!inp.files.length)return;const v=visits.find(x=>x._id===inp.dataset.addto);if(!v)return;
+ const files=[...inp.files],jobs=[];say(`Shrinking ${files.length} photo${files.length>1?'s':''}…`);
+ for(const f of files){try{const d=await shrink(f);jobs.push({action:'photoUp',id:v.id,pub:v.pub,uid:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:'image/jpeg',data:d.split(',')[1],next:0})}catch(err){}}
+ if(jobs.length){enqueue(jobs);say(jobs.length>1?'Lovely photos!':'Lovely photo!');hop()}else say('Those photos couldn\'t be read.')});
 function openD(id){let d=[...document.querySelectorAll('[data-ask],[data-del]')].find(x=>(x.dataset.ask||x.dataset.del)===id)?.closest('details');while(d){d.setAttribute('open','');d=d.parentElement?.closest('details')}}
 
 /* ---------- pick for us ---------- */
@@ -774,10 +919,11 @@ function onFilter(){const f=filt();LS.set('publog-filters',{pickNew:f.isNew,fGar
  drawWx()}
 const pickCard=$('pickView').querySelector('.pick');
 pickCard.addEventListener('change',e=>{if(e.target.name==='fMode'){picked=null;pickedWalk=null;resetSlot()}onFilter()});
-function resetSlot(){$('pickName').textContent='Ready when you are';$('pickMeta').textContent=rv('fMode')==='walk'?'Press the button to plan a pub walk':'Press the button to pick a pub';$('slot').querySelector('.tags')?.remove();['pickLog','pickDir','pickStar','pickMap'].forEach(i=>$(i).hidden=true)}
+function resetSlot(){$('slot').querySelector('.cover')?.remove();$('pickName').textContent='Ready when you are';$('pickMeta').textContent=rv('fMode')==='walk'?'Press the button to plan a pub walk':'Press the button to pick a pub';$('slot').querySelector('.tags')?.remove();['pickLog','pickDir','pickStar','pickMap'].forEach(i=>$(i).hidden=true)}
 function tagsInto(list){const slot=$('slot');slot.querySelector('.tags')?.remove();const w=document.createElement('div');w.className='tags';for(const [txt,c] of list){const sp=document.createElement('span');sp.textContent=txt;if(c)sp.className=c;w.appendChild(sp)}slot.appendChild(w)}
+$('slot').addEventListener('click',e=>{const cv=e.target.closest('.cover.has');if(cv)openViewer(cv.dataset.cover,+cv.dataset.idx||0)});
 function showPick(p,final){$('pickName').textContent=p[0];const bits=[];if(p[1]&&!p[0].endsWith(', '+p[1]))bits.push(p[1]);if(p[2]!==''&&p[2]!=null)bits.push(p[2]+' ★ Google');$('pickMeta').textContent=bits.join(' · ');
- $('slot').querySelector('.tags')?.remove();if(!final)return;
+ $('slot').querySelector('.tags')?.remove();$('slot').querySelector('.cover')?.remove();if(!final)return;
  const vi=visitedInfo(p[0]),t=[];
  if(p[3]!=null)t.push(['About '+p[3]+' min from Stubbs Close']);
  if(p[7])t.push([p[7]==='town'?'Town':'Village or countryside']);
@@ -787,12 +933,12 @@ function showPick(p,final){$('pickName').textContent=p[0];const bits=[];if(p[1]&
  if(key(p[0])===MET)t.push(['💕 Where you two met']);
  if(stars.has(key(p[0])))t.push(['★ On your list']);
  t.push([vi?('Been '+vi.n+(vi.n>1?' times':' time')+(vi.avg!=null?' · scored '+vi.avg.toFixed(1):'')):'Not been yet']);
- tagsInto(t);
+ tagsInto(t);$('slot').insertAdjacentHTML('afterbegin',coverHTML(p[0]));hydrateAll($('slot'));
  $('pickLog').hidden=false;$('pickLog').textContent='Log a visit here';$('pickDir').hidden=false;$('pickDir').href=dirURL(p);$('pickDir').textContent='Directions';
  const st=stars.has(key(p[0]));$('pickStar').hidden=false;$('pickStar').textContent=st?'★ On your list':'☆ Want to try';$('pickStar').setAttribute('aria-pressed',st);$('pickMap').hidden=p[8]==null}
 function walkTitle(w){const pl=[...new Set(w.p.map(p=>p[1]))];return `${w.p.length}-pub walk${pl.length===1?' in '+pl[0]:' from '+pl[0]+' to '+pl[pl.length-1]}`}
 function showWalk(w,final){$('pickName').textContent=final?walkTitle(w):w.p.map(p=>p[0]).join(' → ');
- $('pickMeta').textContent=final?w.p.map((p,i)=>(i?`(${w.legs[i-1]} min walk) → `:'')+p[0]).join(' '):'';$('slot').querySelector('.tags')?.remove();if(!final)return;
+ $('slot').querySelector('.cover')?.remove();$('pickMeta').textContent=final?w.p.map((p,i)=>(i?`(${w.legs[i-1]} min walk) → `:'')+p[0]).join(' '):'';$('slot').querySelector('.tags')?.remove();if(!final)return;
  const seen=new Set(visits.map(v=>key(v.pub))),fresh=w.p.filter(p=>!seen.has(key(p[0]))).length,gard=w.p.filter(p=>p[5]==='y').length,t=[];
  t.push([`About ${w.mins} min walking in total`]);if(w.p[0][3]!=null)t.push([`Start is about ${w.p[0][3]} min from Stubbs Close`]);
  if(gard)t.push([`Gardens at ${gard} of ${w.p.length}`]);t.push([fresh===w.p.length?'All new to you':fresh?`${fresh} new to you`:'Been to them all']);
@@ -827,7 +973,7 @@ function needLeaflet(){if(window.L)return Promise.resolve();if(leafletP)return l
 $('mFilter').innerHTML=radios('mFilter',[['all','All'],['been','Been'],['new','Not been'],['star','Want to try']],'all');
 $('mFilter').addEventListener('change',drawMap);
 function popupHTML(p){const g=groupPubs().find(x=>key(x.pub)===key(p[0])),st=stars.has(key(p[0]));
- return `<div class="pop"><b>${esc(p[0])}</b><div class="meta">${p[1]&&!p[0].endsWith(', '+p[1])?esc(p[1])+' · ':''}${p[3]!=null?'About '+p[3]+' min from Stubbs Close':''}</div>
+ return `<div class="pop">${coverHTML(p[0])}<b>${esc(p[0])}</b><div class="meta">${p[1]&&!p[0].endsWith(', '+p[1])?esc(p[1])+' · ':''}${p[3]!=null?'About '+p[3]+' min from Stubbs Close':''}</div>
   ${key(p[0])===MET?'<div>💕 Where James and Naomi first met</div>':''}<div>${g?`Been ${g.vs.length} time${g.vs.length>1?'s':''} · scored <b>${f1(g.s.overall)}</b>`:'Not been yet'}${p[2]?` · ${esc(p[2])} ★ Google`:''}</div>
   <div class="pacts"><a class="pbtn" href="${dirURL(p)}" target="_blank" rel="noopener">Directions</a><button type="button" class="pbtn" data-star="${esc(p[0])}" aria-pressed="${st}">${st?'★ On your list':'☆ Want to try'}</button><button type="button" class="pbtn" data-logpub="${esc(p[0])}">Log a visit</button></div></div>`}
 async function drawMap(){
@@ -836,7 +982,7 @@ async function drawMap(){
  if(!map){$('map').innerHTML='';map=L.map('map',{scrollWheelZoom:false}).setView([51.925,-0.76],11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
   mLayer=L.layerGroup().addTo(map);wLayer=L.layerGroup().addTo(map);
-  map.on('popupopen',e=>{const el=e.popup.getElement();if(el._wired)return;el._wired=true;el.addEventListener('click',ev=>{const b=ev.target.closest('[data-star],[data-logpub]');if(!b)return;
+  map.on('popupopen',e=>{const el=e.popup.getElement();hydrateAll(el);if(el._wired)return;el._wired=true;el.addEventListener('click',ev=>{const cv=ev.target.closest('.cover.has');if(cv){openViewer(cv.dataset.cover,+cv.dataset.idx||0);return}const b=ev.target.closest('[data-star],[data-logpub]');if(!b)return;
    if(b.dataset.logpub){const p=pubInfo(b.dataset.logpub);if(p)logAt(p);return}
    const name=b.dataset.star;toggleStar(name,true);const on=stars.has(key(name));b.textContent=on?'★ On your list':'☆ Want to try';b.setAttribute('aria-pressed',on);setTimeout(drawMap,0)})})}
  setTimeout(()=>map.invalidateSize(),0);
@@ -1009,7 +1155,7 @@ function badgeList(){
  const gem=S.some(x=>gglOf(x)&&gglOf(x)<4.4&&x.s.overall>=4.5),hype=S.some(x=>gglOf(x)>=4.7&&x.s.overall!=null&&x.s.overall<3);
  const spend=S.some(x=>x.s.pr==='expensive'&&x.s.overall>=4.5),cheap=new Set(S.filter(x=>x.s.pr==='cheap'&&x.s.overall>=4).map(x=>key(x.v.pub))).size;
  const gardenP=g.filter(r=>r.vs.some(v=>num(v.james?.garden)>=4&&num(v.naomi?.garden)>=4)).length;
- const photos=visits.filter(v=>v.photo||v._local).length;
+ const photos=visits.filter(v=>photosOf(v).length||(v._locals||[]).length).length,photoTotal=visits.reduce((t,v)=>t+photosOf(v).length+(v._locals||[]).length,0);
  // Goose
  const gv=(k,val)=>new Set(visits.filter(v=>!v.goose?.home&&gooseVal(v,k)===val).map(v=>key(v.pub))).size;
  const beh=visits.filter(v=>v.goose?.behaviour).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.savedAt||0)-(b.savedAt||0)).map(v=>v.goose.behaviour);
@@ -1028,6 +1174,7 @@ function badgeList(){
   ['Milestones','🪑','Part of the furniture','Visit the same pub 5 times',Math.min(maxRepeat,5),5],
   ['Milestones','📸','Say cheese','Add a photo to a visit',Math.min(photos,1),1],
   ['Milestones','🎞️','Shutterbugs','Photos on 10 visits',Math.min(photos,10),10],
+  ['Milestones','🖼️','Photo album','25 photos in total',Math.min(photoTotal,25),25],
   ['Around the map','⛪','Stewkley sorted','Both Stewkley pubs',has(listIn(PLACES.stewkley)),2,listIn(PLACES.stewkley)],
   ['Around the map','🏡','Home turf','Every pub under 10 minutes from Stubbs Close',has(near),near.length,near],
   ['Around the map','🦅','Leighton legend','5 pubs in Leighton Buzzard and Linslade',Math.min(has(listIn(PLACES.leighton)),5),5,listIn(PLACES.leighton)],
@@ -1135,7 +1282,7 @@ const VIEWS={new:'newView',results:'resView',pick:'pickView',map:'mapView',stats
 function setHead(){const g=groupPubs().length,n=visits.length,got=BADGES.filter(b=>b[4]>=b[5]).length;
  $('pTitle').textContent={new:draft.editId?'Edit visit':'New visit',results:'Scoreboard',pick:'Pick for us',map:'Map',stats:'Stats'}[cur];
  $('pSub').textContent={new:`Step ${step+1} of ${stepList().length} · ${stepLabel(kind())}`,results:n?`${g} pub${g>1?'s':''} · ${n} visit${n>1?'s':''}`:'No visits yet',pick:`${allPubs().length} pubs around Stewkley`,map:'Every pub, coloured by your scores',stats:BADGES.length?`${got} of ${BADGES.length} badges unlocked`:'Your year in pubs'}[cur]}
-function route(){const h=location.hash.slice(1);cur=VIEWS[h]?h:'results';
+function route(){const h=location.hash.slice(1);cur=VIEWS[h]?h:'results';if(!$('viewer').hidden)closeViewer();
  for(const k in VIEWS){$(VIEWS[k]).hidden=k!==cur;const t=$(TABS[k]);if(k===cur)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
  if(cur!=='new'&&Date.now()-lastLoad>60000&&loaded)load();
  if(cur==='results'){say('Here\'s the league table.');drawResults()}
